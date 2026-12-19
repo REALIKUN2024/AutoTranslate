@@ -12,7 +12,7 @@
   },
   "mixins": ["autotranslate.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.20.0",
+    "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",
     "minecraft": "${minecraft_range}",
     "java": ">=${java_version}"

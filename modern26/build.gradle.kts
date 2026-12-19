@@ -31,6 +31,7 @@ subprojects {
     val loaderVersion = property("loader_version") as String
     val compat = property("compat") as String
     val javaVersion = (property("java_version") as String).toInt()
+    val fabricLoaderMin = (findProperty("fabric_loader_min") as String?) ?: "0.18.4"
 
     // Register the mirror before applying the loader plugin: ModDevGradle adds
     // its own maven.neoforged.net repository first otherwise, and that host is
@@ -113,6 +114,7 @@ subprojects {
             "minecraft_range" to mcRange,
             "java_version" to javaVersion.toString(),
             "target" to "$mcVersion-$loader",
+            "fabric_loader_min" to fabricLoaderMin,
         )
         inputs.properties(props)
         filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")) {

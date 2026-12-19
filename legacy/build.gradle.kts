@@ -33,6 +33,7 @@ subprojects {
     val mcRange = property("minecraft_range") as String
     val compat = property("compat") as String
     val javaVersion = (property("java_version") as String).toInt()
+    val fabricLoaderMin = (findProperty("fabric_loader_min") as String?) ?: "0.15.6"
 
     group = "com.ikun.autotranslate"
     version = modVersion
@@ -91,6 +92,7 @@ subprojects {
             "minecraft_range" to mcRange,
             "java_version" to javaVersion.toString(),
             "target" to "$mcVersion-$loader",
+            "fabric_loader_min" to fabricLoaderMin,
         )
         inputs.properties(props)
         filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")) {
