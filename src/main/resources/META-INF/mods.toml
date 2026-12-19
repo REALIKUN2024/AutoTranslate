@@ -1,13 +1,16 @@
 modLoader="javafml"
 loaderVersion="[47,)"
 license="All Rights Reserved"
+issueTrackerURL="https://github.com/REALIKUN2024/AutoTranslate/issues"
 
 [[mods]]
 modId="autotranslate"
 version="${version}"
 displayName="Auto Translate"
+displayURL="https://github.com/REALIKUN2024/AutoTranslate"
+logoFile="assets/autotranslate/icon.png"
 displayTest="IGNORE_ALL_VERSION"
-authors="ikun"
+authors="REALIKUN2024"
 description='''
 Client-side automatic translation of non-Chinese Minecraft text into Simplified
 Chinese using the DeepSeek chat model. Configure the API key, endpoint and model

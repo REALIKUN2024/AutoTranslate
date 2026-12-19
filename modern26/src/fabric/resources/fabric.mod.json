@@ -3,8 +3,14 @@
   "id": "autotranslate",
   "version": "${version}",
   "name": "Auto Translate",
-  "description": "Automatic translation for non-Chinese Minecraft text. Fabric 26.x adapter.",
-  "authors": ["ikun"],
+  "description": "Automatic translation for non-Chinese Minecraft text. Fabric build for Minecraft 26.x.",
+  "authors": ["REALIKUN2024"],
+  "icon": "assets/autotranslate/icon.png",
+  "contact": {
+    "homepage": "https://github.com/REALIKUN2024/AutoTranslate",
+    "sources": "https://github.com/REALIKUN2024/AutoTranslate",
+    "issues": "https://github.com/REALIKUN2024/AutoTranslate/issues"
+  },
   "license": "All Rights Reserved",
   "environment": "client",
   "entrypoints": {

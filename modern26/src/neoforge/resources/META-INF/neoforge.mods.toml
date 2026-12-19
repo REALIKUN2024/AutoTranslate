@@ -1,14 +1,17 @@
 modLoader="javafml"
 loaderVersion="[4,)"
 license="All Rights Reserved"
+issueTrackerURL="https://github.com/REALIKUN2024/AutoTranslate/issues"
 
 [[mods]]
 modId="autotranslate"
 version="${version}"
 displayName="Auto Translate"
-authors="ikun"
+displayURL="https://github.com/REALIKUN2024/AutoTranslate"
+logoFile="assets/autotranslate/icon.png"
+authors="REALIKUN2024"
 description='''
-Automatic translation for non-Chinese Minecraft text. NeoForge 26.x adapter.
+Automatic translation for non-Chinese Minecraft text. NeoForge build for Minecraft 26.x.
 '''
 
 [[mixins]]

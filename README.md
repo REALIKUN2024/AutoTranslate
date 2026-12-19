@@ -1,5 +1,7 @@
 # Auto Translate
 
+作者：[REALIKUN2024](https://github.com/REALIKUN2024) · 仓库：[REALIKUN2024/AutoTranslate](https://github.com/REALIKUN2024/AutoTranslate)
+
 让 Minecraft 里的英文和语言文本自动显示为简体中文的客户端模组。
 
 Auto Translate 在渲染文字时接入 DeepSeek（OpenAI 兼容 Chat Completions）翻译，译文会写入本地缓存，同样的文本下次直接显示中文。支持 **Forge、Fabric、NeoForge**，覆盖 **Minecraft 1.20.1 – 26.4**。
