@@ -45,4 +45,12 @@ class PlayerNameProtectionTest {
         assertTrue(PlayerNameRegistry.snapshot().size() >= 1);
         assertNotNull(PlayerNameProtection.mask("AliceLonger", PlayerNameRegistry.snapshot()));
     }
+
+    @Test
+    void pureChineseTextIsAllowedForNonSimplifiedTargetsEvenWhenNamesAreProtected() {
+        assertFalse(PlayerNameProtection.hasOtherTranslatableText("单人游戏", List.of(), 1000, "zh-Hans"));
+        assertTrue(PlayerNameProtection.hasOtherTranslatableText("单人游戏", List.of(), 1000, "zh-Hant"));
+        assertTrue(PlayerNameProtection.hasOtherTranslatableText("单人游戏", List.of("Alice"), 1000, "zh-Hant"));
+        assertTrue(PlayerNameProtection.hasOtherTranslatableText("Alice 加入了游戏", List.of("Alice"), 1000, "zh-Hant"));
+    }
 }

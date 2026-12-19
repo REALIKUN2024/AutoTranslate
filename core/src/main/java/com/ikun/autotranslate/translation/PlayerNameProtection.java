@@ -65,14 +65,19 @@ public final class PlayerNameProtection {
 
     /** Used before queueing: a line that is only player names needs no request. */
     public static boolean hasOtherTranslatableText(String source, List<String> names, int maxSourceLength) {
+        return hasOtherTranslatableText(source, names, maxSourceLength, "zh-CN");
+    }
+
+    public static boolean hasOtherTranslatableText(String source, List<String> names, int maxSourceLength,
+                                                   String targetLanguage) {
         if (names == null || names.isEmpty()) {
-            return TranslationPolicy.shouldTranslate(source, maxSourceLength);
+            return TranslationPolicy.shouldTranslate(source, maxSourceLength, targetLanguage);
         }
         Masked masked = mask(source, names);
         String withoutTokens = masked.text();
         for (String token : masked.tokens()) {
             withoutTokens = withoutTokens.replace(token, " ");
         }
-        return TranslationPolicy.shouldTranslate(withoutTokens, maxSourceLength);
+        return TranslationPolicy.shouldTranslate(withoutTokens, maxSourceLength, targetLanguage);
     }
 }

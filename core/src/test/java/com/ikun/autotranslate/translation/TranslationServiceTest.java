@@ -357,6 +357,17 @@ class TranslationServiceTest {
     }
 
     @Test
+    void pureChineseSourceIsQueuedForTraditionalChineseWhenNameProtectionIsOn() throws Exception {
+        FileTranslationCache cache = cache();
+        try (TranslationService service = new TranslationService(
+                source -> "單人遊戲", cache, 1000, false, 1, true, "zh-Hant")) {
+            assertEquals("单人游戏", service.translate("单人游戏"));
+            await(() -> service.peekTranslation("单人游戏") != null);
+            assertEquals("單人遊戲", service.translate("单人游戏"));
+        }
+    }
+
+    @Test
     void clearingCacheAlsoClearsFailureCooldown() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         TranslationProvider provider = source -> {

@@ -99,7 +99,7 @@ public final class TranslationService implements AutoCloseable {
             return source;
         }
         if (preservePlayerNames && !PlayerNameProtection.hasOtherTranslatableText(
-                source, PlayerNameRegistry.snapshot(), maxSourceLength)) {
+                source, PlayerNameRegistry.snapshot(), maxSourceLength, targetLanguage)) {
             return source;
         }
 
