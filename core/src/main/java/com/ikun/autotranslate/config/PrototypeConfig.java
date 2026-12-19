@@ -1,0 +1,126 @@
+package com.ikun.autotranslate.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+/**
+ * Small JSON config for the feasibility prototype. It intentionally avoids
+ * Forge's config system so the translation core stays easy to unit test.
+ */
+public final class PrototypeConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    public static final String PROVIDER_DEEPSEEK = "deepseek";
+    public static final String PROVIDER_OFFLINE = "offline";
+
+    public boolean enabled = true;
+    /** "deepseek" uses the configured chat endpoint; "offline" is the bundled demo dictionary. */
+    public String provider = PROVIDER_DEEPSEEK;
+    public int maxSourceLength = 1000;
+    /** Diagnostic only: log each new candidate string once. Off by default because chat is private. */
+    public boolean debugLogMisses = false;
+    public DeepSeekSettings deepseek = new DeepSeekSettings();
+
+    public static PrototypeConfig loadOrCreate(Path file) throws IOException {
+        if (!Files.exists(file)) {
+            PrototypeConfig config = new PrototypeConfig();
+            save(file, config);
+            return config;
+        }
+
+        JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+        if (!parsed.isJsonObject()) {
+            throw new IOException("Config root must be a JSON object");
+        }
+        JsonObject root = parsed.getAsJsonObject();
+        // The first feasibility prototype called this section "openai". Migrate it silently.
+        if (!root.has("deepseek") && root.has("openai")) {
+            root.add("deepseek", root.get("openai"));
+            root.remove("openai");
+        }
+
+        PrototypeConfig config = GSON.fromJson(root, PrototypeConfig.class);
+        if (config == null) {
+            config = new PrototypeConfig();
+        }
+        config.normalize();
+        return config;
+    }
+
+    public static void save(Path file, PrototypeConfig config) throws IOException {
+        config.normalize();
+        Path absolute = file.toAbsolutePath();
+        Path parent = absolute.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path temp = absolute.resolveSibling(absolute.getFileName() + ".tmp");
+        Files.writeString(temp, GSON.toJson(config) + System.lineSeparator(), StandardCharsets.UTF_8);
+        try {
+            Files.move(temp, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(temp, absolute, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    public PrototypeConfig copy() {
+        PrototypeConfig copy = GSON.fromJson(GSON.toJson(this), PrototypeConfig.class);
+        if (copy == null) {
+            copy = new PrototypeConfig();
+        }
+        copy.normalize();
+        return copy;
+    }
+
+    public void normalize() {
+        if (provider == null || provider.isBlank()) {
+            provider = PROVIDER_DEEPSEEK;
+        }
+        if (maxSourceLength < 16) {
+            maxSourceLength = 16;
+        }
+        if (deepseek == null) {
+            deepseek = new DeepSeekSettings();
+        }
+        deepseek.normalize();
+    }
+
+    public static final class DeepSeekSettings {
+        public String endpoint = "https://api.deepseek.com/chat/completions";
+        public String apiKey = "";
+        public String model = "deepseek-chat";
+        public int timeoutSeconds = 30;
+
+        public void normalize() {
+            if (endpoint == null || endpoint.isBlank()) {
+                endpoint = "https://api.deepseek.com/chat/completions";
+            } else {
+                endpoint = endpoint.trim();
+            }
+            if (model == null || model.isBlank()) {
+                model = "deepseek-chat";
+            } else {
+                model = model.trim();
+            }
+            if (apiKey == null) {
+                apiKey = "";
+            } else {
+                apiKey = apiKey.trim();
+            }
+            if (timeoutSeconds < 5) {
+                timeoutSeconds = 5;
+            } else if (timeoutSeconds > 120) {
+                timeoutSeconds = 120;
+            }
+        }
+    }
+}

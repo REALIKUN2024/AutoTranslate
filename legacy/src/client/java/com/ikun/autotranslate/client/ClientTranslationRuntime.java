@@ -1,0 +1,295 @@
+package com.ikun.autotranslate.client;
+
+import com.ikun.autotranslate.config.PrototypeConfig;
+import com.ikun.autotranslate.translation.FileTranslationCache;
+import com.ikun.autotranslate.translation.OfflineDictionaryProvider;
+import com.ikun.autotranslate.translation.OpenAiCompatibleProvider;
+import com.ikun.autotranslate.translation.PlayerContentRegistry;
+import com.ikun.autotranslate.translation.CommandContextPolicy;
+import com.ikun.autotranslate.translation.TranslationProvider;
+import com.ikun.autotranslate.translation.TranslationService;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public final class ClientTranslationRuntime {
+    private static final Logger LOGGER = LoggerFactory.getLogger("autotranslate");
+    private static final String TARGET_LANGUAGE = "zh-CN";
+    private static final String[] API_KEY_ENVIRONMENT_VARIABLES = {"DEEPSEEK_API_KEY", "AUTOTRANSLATE_API_KEY"};
+
+    private static Path configDir;
+    private static Path configFile;
+    private static Path configuredConfigDir;
+    private static volatile PrototypeConfig config;
+    private static volatile FileTranslationCache cache;
+    private static volatile TranslationService service;
+    private static boolean shutdownHookRegistered;
+
+    private ClientTranslationRuntime() {
+    }
+
+    /** Called by each loader adapter with its platform config directory. */
+    public static synchronized void setConfigDir(Path directory) {
+        configuredConfigDir = directory;
+    }
+
+    public static synchronized void initialize() {
+        if (config != null) {
+            return;
+        }
+
+        if (configuredConfigDir == null) {
+            throw new IllegalStateException("Auto Translate config directory was not set by the loader adapter");
+        }
+        configDir = configuredConfigDir;
+        configFile = configDir.resolve("config.json");
+        PrototypeConfig loaded;
+        try {
+            loaded = PrototypeConfig.loadOrCreate(configFile);
+        } catch (Exception exception) {
+            LOGGER.error("Could not load config {}; starting disabled until Config is saved: {}",
+                    configFile, exception.toString());
+            backupUnreadableConfig();
+            loaded = new PrototypeConfig();
+            loaded.enabled = false;
+        }
+
+        config = loaded;
+        cache = new FileTranslationCache(configDir.resolve("cache_zh-CN.json"), TARGET_LANGUAGE);
+        if (!shutdownHookRegistered) {
+            shutdownHookRegistered = true;
+            Runtime.getRuntime().addShutdownHook(new Thread(ClientTranslationRuntime::shutdown, "autotranslate-shutdown"));
+        }
+        applyRuntimeState(loaded);
+    }
+
+    private static void backupUnreadableConfig() {
+        if (configFile == null || !Files.isRegularFile(configFile)) {
+            return;
+        }
+        try {
+            Path backup = configFile.resolveSibling(configFile.getFileName() + ".corrupt");
+            Files.move(configFile, backup, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Moved unreadable config to {}", backup);
+        } catch (IOException exception) {
+            LOGGER.warn("Could not back up unreadable config: {}", exception.toString());
+        }
+    }
+
+    private static void applyRuntimeState(PrototypeConfig current) {
+        stopService();
+        if (!current.enabled) {
+            LOGGER.info("Auto translation is disabled in {}", configFile);
+            return;
+        }
+
+        TranslationProvider provider = createProvider(current);
+        if (provider == null) {
+            return;
+        }
+        service = new TranslationService(provider, cache, current.maxSourceLength, current.debugLogMisses);
+        LOGGER.info("Auto translation active: provider={}, model={}, endpoint={}, cachedEntries={}, cacheFile={}",
+                current.provider, current.deepseek.model, current.deepseek.endpoint, cache.size(), cache.file());
+    }
+
+    private static TranslationProvider createProvider(PrototypeConfig current) {
+        String requested = current.provider.toLowerCase(Locale.ROOT);
+        if (PrototypeConfig.PROVIDER_OFFLINE.equals(requested)) {
+            LOGGER.info("Using offline demo dictionary (provider=offline); this is not real translation");
+            return OfflineDictionaryProvider.load(configDir.resolve("dictionary_zh_cn.json"));
+        }
+
+        if (PrototypeConfig.PROVIDER_DEEPSEEK.equals(requested)
+                || "openai".equals(requested)
+                || "openai_compatible".equals(requested)) {
+            String apiKey = resolveApiKey(current);
+            if (apiKey.isBlank()) {
+                LOGGER.info("DeepSeek API key is not configured. Open Mods > Auto Translate > Config to set it.");
+                return null;
+            }
+            try {
+                LOGGER.info("Using DeepSeek chat completions: model={}, endpoint={}, keySource={}",
+                        current.deepseek.model, current.deepseek.endpoint,
+                        isUsingEnvironmentApiKey(current) ? "environment" : "config");
+                return new OpenAiCompatibleProvider(
+                        current.deepseek.endpoint,
+                        apiKey,
+                        current.deepseek.model,
+                        current.deepseek.timeoutSeconds);
+            } catch (Exception exception) {
+                LOGGER.warn("Invalid DeepSeek configuration ({}); translation is idle", exception.toString());
+                return null;
+            }
+        }
+
+        LOGGER.warn("Unknown provider '{}'; translation is idle", current.provider);
+        return null;
+    }
+
+    /**
+     * Returns the effective API key: explicit config value first, then the
+     * DEEPSEEK_API_KEY / AUTOTRANSLATE_API_KEY environment variables.
+     */
+    public static String resolveApiKey(PrototypeConfig candidate) {
+        if (candidate != null && candidate.deepseek != null && candidate.deepseek.apiKey != null
+                && !candidate.deepseek.apiKey.isBlank()) {
+            return candidate.deepseek.apiKey.strip();
+        }
+        for (String variable : API_KEY_ENVIRONMENT_VARIABLES) {
+            String value = System.getenv(variable);
+            if (value != null && !value.isBlank()) {
+                return value.strip();
+            }
+        }
+        return "";
+    }
+
+    public static boolean isUsingEnvironmentApiKey(PrototypeConfig candidate) {
+        boolean blankInConfig = candidate == null || candidate.deepseek == null
+                || candidate.deepseek.apiKey == null || candidate.deepseek.apiKey.isBlank();
+        if (!blankInConfig) {
+            return false;
+        }
+        for (String variable : API_KEY_ENVIRONMENT_VARIABLES) {
+            String value = System.getenv(variable);
+            if (value != null && !value.isBlank()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static synchronized PrototypeConfig getConfig() {
+        PrototypeConfig current = config;
+        return current == null ? new PrototypeConfig() : current.copy();
+    }
+
+    /**
+     * Saves the form values to disk and restarts the translation worker with
+     * the new endpoint/key/model immediately. Must be called on the client thread.
+     */
+    public static synchronized void applyConfig(PrototypeConfig updated) throws IOException {
+        if (configFile == null) {
+            throw new IllegalStateException("Auto translation runtime is not initialized");
+        }
+        if (updated == null) {
+            throw new IllegalArgumentException("config must not be null");
+        }
+        PrototypeConfig copy = updated.copy();
+        PrototypeConfig.save(configFile, copy);
+        config = copy;
+        LOGGER.info("Config saved to {}", configFile);
+        applyRuntimeState(copy);
+    }
+
+    public static int cacheSize() {
+        FileTranslationCache current = cache;
+        return current == null ? 0 : current.size();
+    }
+
+    /**
+     * Clears both the in-memory and on-disk translation memory immediately.
+     * In-flight provider responses from the previous cache generation are
+     * discarded by TranslationService, so they cannot refill the cache.
+     */
+    public static synchronized int clearCache() {
+        FileTranslationCache current = cache;
+        if (current == null) {
+            return 0;
+        }
+        int removed = current.size();
+        current.clear();
+        current.save();
+        LOGGER.info("Translation cache cleared from Config screen ({} entries)", removed);
+        return removed;
+    }
+
+    public static boolean isActive() {
+        return service != null;
+    }
+
+    public static void rememberPlayerMessage(String plainText) {
+        PlayerContentRegistry.rememberPlayerMessage(plainText);
+    }
+
+    public static void rememberPlayerLine(String plainText) {
+        PlayerContentRegistry.rememberPlayerLine(plainText);
+    }
+
+    public static void rememberCommandMessage(String plainText) {
+        PlayerContentRegistry.rememberPlayerMessage(plainText);
+    }
+
+    public static void rememberOutgoingMessage(String plainText) {
+        PlayerContentRegistry.rememberOutgoingMessage(plainText);
+    }
+
+    public static boolean isPlayerAuthored(String plainText) {
+        return PlayerContentRegistry.isUntranslatable(plainText);
+    }
+
+    /**
+     * The server sends the command-context line as a second system chat message
+     * ("waypoint move 10&lt;--[HERE]"). Only this line is protected; the error
+     * header before it remains normal translatable chat.
+     */
+    public static boolean isCommandContextMessage(Component component) {
+        if (component == null) {
+            return false;
+        }
+        List<String> keys = new ArrayList<>();
+        collectTranslationKeys(component, keys);
+        return CommandContextPolicy.isCommandContext(component.getString(), keys);
+    }
+
+    private static void collectTranslationKeys(Component component, List<String> keys) {
+        if (component.getContents() instanceof TranslatableContents translatable) {
+            keys.add(translatable.getKey());
+        }
+        for (Component sibling : component.getSiblings()) {
+            collectTranslationKeys(sibling, keys);
+        }
+    }
+
+    public static void clearPlayerContent() {
+        PlayerContentRegistry.clear();
+    }
+
+    /**
+     * Called from the Font mixin for every candidate string. Must stay
+     * non-blocking because it runs on the render thread.
+     */
+    public static String translate(String source) {
+        TranslationService current = service;
+        if (current == null || source == null || TranslationGuard.isSuppressed()
+                || PlayerContentRegistry.isUntranslatable(source)) {
+            return source;
+        }
+        return current.translate(source);
+    }
+
+    private static void stopService() {
+        TranslationService current = service;
+        service = null;
+        if (current != null) {
+            current.close();
+        }
+    }
+
+    private static void shutdown() {
+        TranslationService current = service;
+        service = null;
+        if (current != null) {
+            current.close();
+        }
+    }
+}

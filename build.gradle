@@ -1,0 +1,113 @@
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7.38'
+    }
+}
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+
+// The loader/version-agnostic source lives in ../core and is compiled into every
+// adapter target from this one location. No per-version code copies are needed.
+sourceSets {
+    main {
+        java.srcDir rootProject.file('core/src/main/java')
+        resources.srcDir rootProject.file('core/src/main/resources')
+    }
+    test {
+        java.srcDir rootProject.file('core/src/test/java')
+    }
+}
+
+version = project.property('mod_version')
+group = project.property('mod_group')
+
+base {
+    archivesName = project.property('mod_archives_base_name')
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+minecraft {
+    mappings channel: 'official', version: project.property('minecraft_version')
+    copyIdeResources = true
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            args '--username', 'Dev', '--width', '1280', '--height', '720'
+            mods {
+                autotranslate {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'autotranslate.refmap.json'
+    config 'autotranslate.mixins.json'
+}
+
+repositories {
+    flatDir { dirs 'testmods' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.property('minecraft_version')}-${project.property('forge_version')}"
+
+    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
+
+    // English UI/chat test mod for the dev client. deobf remaps its production
+    // (SRG) references to the official-mapped development runtime.
+    compileOnly fg.deobf('testmods:custom_waypoints:1.0.6')
+    runtimeOnly fg.deobf('testmods:custom_waypoints:1.0.6')
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'   : 'autotranslate',
+                'Specification-Vendor'  : 'ikun',
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : 'ikun'
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

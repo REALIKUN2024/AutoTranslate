@@ -1,0 +1,48 @@
+package com.ikun.autotranslate.mixin;
+
+import com.ikun.autotranslate.client.TranslationGuard;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.CommandSuggestions;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Command-specific UI stays verbatim: autocomplete suggestions, command usage
+ * and parse-error pointers all contain literal command syntax. Width
+ * calculation (updateCommandInfo/showSuggestions) is guarded too so the box
+ * around untranslated suggestions is measured with the same text that is drawn.
+ */
+@Mixin(CommandSuggestions.class)
+public abstract class CommandSuggestionsMixin {
+    @Inject(method = "updateCommandInfo", at = @At("HEAD"))
+    private void autotranslate$suppressBeforeUpdate(CallbackInfo ci) {
+        TranslationGuard.enter();
+    }
+
+    @Inject(method = "updateCommandInfo", at = @At("RETURN"))
+    private void autotranslate$suppressAfterUpdate(CallbackInfo ci) {
+        TranslationGuard.exit();
+    }
+
+    @Inject(method = "showSuggestions(Z)V", at = @At("HEAD"))
+    private void autotranslate$suppressBeforeShow(boolean regenerate, CallbackInfo ci) {
+        TranslationGuard.enter();
+    }
+
+    @Inject(method = "showSuggestions(Z)V", at = @At("RETURN"))
+    private void autotranslate$suppressAfterShow(boolean regenerate, CallbackInfo ci) {
+        TranslationGuard.exit();
+    }
+
+    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At("HEAD"))
+    private void autotranslate$suppressBeforeRender(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        TranslationGuard.enter();
+    }
+
+    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At("RETURN"))
+    private void autotranslate$suppressAfterRender(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        TranslationGuard.exit();
+    }
+}

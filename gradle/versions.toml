@@ -1,0 +1,126 @@
+# Single source of truth for the Auto Translate build matrix.
+# Java sources are never copied per version: every target compiles the shared
+# core/ source tree plus its loader/era adapter from adapters/.
+
+[mod]
+version = "0.2.0"
+group = "com.ikun.autotranslate"
+
+# loader: fabric | forge | neoforge
+# status: active = full-feature adapter (client runtime, config screen, chat/input/command exclusions)
+[[target]]
+id = "forge-1.20.1"
+minecraft = "1.20.1"
+minecraft_range = "[1.20.1,1.20.2)"
+loader = "forge"
+loader_version = "47.4.28"
+java = 17
+status = "active"
+
+[[target]]
+id = "fabric-1.20.1"
+minecraft = "1.20.1"
+minecraft_range = "1.20.1"
+loader = "fabric"
+loader_version = "0.16.10"
+api_version = "0.92.2+1.20.1"
+java = 17
+status = "active"
+
+[[target]]
+id = "neoforge-1.21.1"
+minecraft = "1.21.1"
+minecraft_range = "[1.21.1,1.21.2)"
+loader = "neoforge"
+loader_version = "21.1.172"
+java = 21
+status = "active"
+
+[[target]]
+id = "fabric-1.21.1"
+minecraft = "1.21.1"
+minecraft_range = "1.21.1"
+loader = "fabric"
+loader_version = "0.16.10"
+api_version = "0.102.0+1.21.1"
+java = 21
+status = "active"
+
+[[target]]
+id = "fabric-26.1.2"
+minecraft = "26.1.2"
+minecraft_range = ">=26.1 <26.2-"
+loader = "fabric"
+loader_version = "0.20.1"
+api_version = "0.155.3+26.1.2"
+java = 25
+status = "active"
+
+[[target]]
+id = "neoforge-26.1.2"
+minecraft = "26.1.2"
+minecraft_range = "[26.1,26.2)"
+loader = "neoforge"
+loader_version = "26.1.2.124"
+java = 25
+status = "active"
+
+[[target]]
+id = "fabric-26.2"
+minecraft = "26.2"
+minecraft_range = "26.2"
+loader = "fabric"
+loader_version = "0.20.1"
+api_version = "0.161.0+26.2"
+java = 25
+status = "active"
+
+[[target]]
+id = "neoforge-26.2"
+minecraft = "26.2"
+minecraft_range = "[26.2,26.3)"
+loader = "neoforge"
+loader_version = "26.2.0.93"
+java = 25
+status = "active"
+
+[[target]]
+id = "fabric-26.3"
+minecraft = "26.3"
+minecraft_range = "26.3"
+loader = "fabric"
+loader_version = "0.20.1"
+api_version = "0.164.0+26.3"
+java = 25
+status = "active"
+
+[[target]]
+id = "neoforge-26.3"
+minecraft = "26.3"
+minecraft_range = "[26.3,26.4)"
+loader = "neoforge"
+loader_version = "26.3.0.95"
+java = 25
+status = "active"
+
+# The 26.4 line uses the latest patch of that minor line once its loader builds
+# are pinned. Fabric API 0.170.0+26.4.1 was published for this era; NeoForge
+# 26.4 was still publishing beta builds at the time this matrix was written.
+[[target]]
+id = "fabric-26.4"
+minecraft = "26.4"
+minecraft_range = ">=26.4 <26.5-"
+loader = "fabric"
+loader_version = "0.20.1"
+api_version = "0.170.0+26.4.1"
+java = 25
+status = "active"
+
+[[target]]
+id = "neoforge-26.4"
+minecraft = "26.4"
+minecraft_range = "[26.4,26.5)"
+loader = "neoforge"
+loader_version = "26.4.0.34-beta"
+java = 25
+status = "active"

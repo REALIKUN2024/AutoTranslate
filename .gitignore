@@ -1,0 +1,8 @@
+.gradle/
+build/
+run/
+.research/
+.runtime-test/
+logs/
+*.log
+*.tmp

@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="autotranslate"
+version="${version}"
+displayName="Auto Translate"
+displayTest="IGNORE_ALL_VERSION"
+authors="ikun"
+description='''
+Client-side automatic translation of non-Chinese Minecraft text into Simplified
+Chinese using the DeepSeek chat model. Configure the API key, endpoint and model
+from Mods > Auto Translate > Config. Each source string is translated once and
+cached for later reuse.
+'''
+
+[[dependencies.autotranslate]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.autotranslate]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[mixins]]
+config="autotranslate.mixins.json"

@@ -1,0 +1,23 @@
+package com.ikun.autotranslate.client;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.Component;
+
+/** Small 20x20 main-menu button with the Auto Translate icon. */
+public final class ConfigIconButton extends Button {
+    private static final int ICON_SIZE = 32;
+
+    public ConfigIconButton(int x, int y, OnPress onPress) {
+        super(x, y, 20, 20, Component.empty(), onPress, DEFAULT_NARRATION);
+        this.setTooltip(Tooltip.create(Component.translatable("button.autotranslate.config")));
+    }
+
+    @Override
+    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(IconCompat.texture(), this.getX() + 2, this.getY() + 2, 16, 16,
+                0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+    }
+}

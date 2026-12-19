@@ -1,0 +1,52 @@
+package com.ikun.autotranslate.modern.client;
+
+import com.ikun.autotranslate.client.AutoTranslateConfigScreen;
+import com.ikun.autotranslate.client.ClientTranslationRuntime;
+import com.ikun.autotranslate.client.ScreenCompat;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Fabric 26.x client wiring: translation runtime, chat authorship markers and a
+ * rebindable key (default K) for the config screen.
+ */
+public final class FabricModernClientSetup {
+    private static final Logger LOGGER = LoggerFactory.getLogger("autotranslate");
+    private static KeyMapping configKey;
+
+    private FabricModernClientSetup() {
+    }
+
+    public static synchronized void initialize() {
+        ClientTranslationRuntime.setConfigDir(FabricLoader.getInstance().getConfigDir().resolve("autotranslate"));
+        ClientTranslationRuntime.initialize();
+
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
+                ClientTranslationRuntime.rememberPlayerMessage(message.getString()));
+        ClientSendMessageEvents.CHAT.register(ClientTranslationRuntime::rememberOutgoingMessage);
+
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath("autotranslate", "controls"));
+        configKey = new KeyMapping(
+                "key.autotranslate.config",
+                InputConstants.KEY_K,
+                category);
+        KeyMappingHelper.registerKeyMapping(configKey);
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            while (configKey.consumeClick()) {
+                if (ScreenCompat.currentScreen(client) == null) {
+                    ScreenCompat.setScreen(client, new AutoTranslateConfigScreen(null));
+                }
+            }
+        });
+        LOGGER.info("Fabric 26.x client initialized; config key default=K");
+    }
+}

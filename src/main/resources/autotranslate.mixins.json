@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ikun.autotranslate.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "autotranslate.refmap.json",
+  "client": [
+    "BookEditScreenMixin",
+    "BookViewScreenMixin",
+    "ChatComponentMixin",
+    "CommandSuggestionsMixin",
+    "CustomWaypointsTextFieldMixin",
+    "EditBoxMixin",
+    "FontMixin",
+    "SignRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

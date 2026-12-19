@@ -1,0 +1,84 @@
+package com.ikun.autotranslate.config;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PrototypeConfigTest {
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void createsDeepSeekDefaultsOnFirstRun() throws Exception {
+        Path file = tempDir.resolve("nested/config.json");
+        PrototypeConfig config = PrototypeConfig.loadOrCreate(file);
+
+        assertEquals(PrototypeConfig.PROVIDER_DEEPSEEK, config.provider);
+        assertEquals("https://api.deepseek.com/chat/completions", config.deepseek.endpoint);
+        assertEquals("deepseek-chat", config.deepseek.model);
+        assertEquals("", config.deepseek.apiKey);
+        assertTrue(Files.isRegularFile(file));
+    }
+
+    @Test
+    void migratesLegacyOpenAiSectionWithoutLosingValues() throws Exception {
+        Path file = tempDir.resolve("config.json");
+        Files.writeString(file, """
+                {
+                  "enabled": true,
+                  "provider": "openai",
+                  "openai": {
+                    "endpoint": "https://example.test/chat/completions",
+                    "apiKey": "sk-legacy",
+                    "model": "custom-model",
+                    "timeoutSeconds": 45
+                  }
+                }
+                """, StandardCharsets.UTF_8);
+
+        PrototypeConfig config = PrototypeConfig.loadOrCreate(file);
+
+        assertEquals("https://example.test/chat/completions", config.deepseek.endpoint);
+        assertEquals("sk-legacy", config.deepseek.apiKey);
+        assertEquals("custom-model", config.deepseek.model);
+        assertEquals(45, config.deepseek.timeoutSeconds);
+    }
+
+    @Test
+    void savesAndReloadsDeepSeekSettings() throws Exception {
+        Path file = tempDir.resolve("config.json");
+        PrototypeConfig config = new PrototypeConfig();
+        config.enabled = false;
+        config.deepseek.endpoint = " https://api.example.test/chat/completions ";
+        config.deepseek.apiKey = " sk-test ";
+        config.deepseek.model = " deepseek-chat ";
+        PrototypeConfig.save(file, config);
+
+        PrototypeConfig reloaded = PrototypeConfig.loadOrCreate(file);
+        assertEquals(false, reloaded.enabled);
+        assertEquals("https://api.example.test/chat/completions", reloaded.deepseek.endpoint);
+        assertEquals("sk-test", reloaded.deepseek.apiKey);
+        assertEquals("deepseek-chat", reloaded.deepseek.model);
+    }
+
+    @Test
+    void copyIsIndependentFromTheOriginalDraft() {
+        PrototypeConfig original = new PrototypeConfig();
+        original.deepseek.apiKey = "sk-original";
+        PrototypeConfig copy = original.copy();
+        copy.deepseek.apiKey = "sk-changed";
+        copy.enabled = false;
+
+        assertNotSame(original, copy);
+        assertNotSame(original.deepseek, copy.deepseek);
+        assertEquals("sk-original", original.deepseek.apiKey);
+        assertEquals(true, original.enabled);
+    }
+}
