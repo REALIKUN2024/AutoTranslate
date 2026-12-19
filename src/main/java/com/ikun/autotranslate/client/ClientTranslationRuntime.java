@@ -42,6 +42,7 @@ public final class ClientTranslationRuntime {
     private static volatile boolean hideSensitive;
     private static boolean shutdownHookRegistered;
     private static volatile boolean tooltipTextClassification;
+    private static volatile boolean contextScopedSigns;
     private static final int MAX_PERSISTED_CUSTOM_ITEM_NAMES = 2000;
     private static final java.util.LinkedHashSet<String> PERSISTED_CUSTOM_ITEM_NAMES = new java.util.LinkedHashSet<>();
     private static Path customItemNamesFile;
@@ -473,7 +474,7 @@ public final class ClientTranslationRuntime {
                 || (!tooltipTextClassification && ignore.customItemText
                     && PlayerContentRegistry.isCustomItemText(source))
                 || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source))
-                || (ignore.signText && PlayerContentRegistry.isSignText(source));
+                || (!contextScopedSigns && ignore.signText && PlayerContentRegistry.isSignText(source));
     }
 
     public static void clearPlayerContent() {
@@ -486,6 +487,10 @@ public final class ClientTranslationRuntime {
     /** Enables context-scoped custom-item filtering when the loader records tooltip lines. */
     public static void enableTooltipTextClassification() {
         tooltipTextClassification = true;
+    }
+
+    public static void enableContextScopedSigns() {
+        contextScopedSigns = true;
     }
 
     public static boolean shouldIgnoreCustomItemText() {

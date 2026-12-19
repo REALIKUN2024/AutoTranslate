@@ -38,6 +38,8 @@ public final class ClientTranslationRuntime {
     private static volatile boolean hideSensitive;
     private static boolean shutdownHookRegistered;
     private static volatile boolean tooltipTextClassification;
+    private static volatile boolean contextScopedSigns;
+    private static volatile long stateGeneration;
     private static final int MAX_PERSISTED_CUSTOM_ITEM_NAMES = 2000;
     private static final java.util.LinkedHashSet<String> PERSISTED_CUSTOM_ITEM_NAMES = new java.util.LinkedHashSet<>();
     private static Path customItemNamesFile;
@@ -95,6 +97,7 @@ public final class ClientTranslationRuntime {
     }
 
     private static void applyRuntimeState(PrototypeConfig current) {
+        stateGeneration++;
         String sensitive = resolveApiKey(current);
         setSensitiveText(sensitive);
         setHideSensitive(false);
@@ -267,6 +270,7 @@ public final class ClientTranslationRuntime {
         current.clear();
         current.save();
         restoreCustomItemNames();
+        stateGeneration++;
         LOGGER.info("Translation cache cleared from Config screen ({} entries)", removed);
         return removed;
     }
@@ -461,7 +465,7 @@ public final class ClientTranslationRuntime {
                 || (!tooltipTextClassification && ignore.customItemText
                     && PlayerContentRegistry.isCustomItemText(source))
                 || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source))
-                || (ignore.signText && PlayerContentRegistry.isSignText(source));
+                || (!contextScopedSigns && ignore.signText && PlayerContentRegistry.isSignText(source));
     }
 
     public static void clearPlayerContent() {
@@ -474,6 +478,14 @@ public final class ClientTranslationRuntime {
     /** Enables context-scoped custom-item filtering when the loader records tooltip lines. */
     public static void enableTooltipTextClassification() {
         tooltipTextClassification = true;
+    }
+
+    public static void enableContextScopedSigns() {
+        contextScopedSigns = true;
+    }
+
+    public static long stateGeneration() {
+        return stateGeneration;
     }
 
     public static boolean shouldIgnoreCustomItemText() {

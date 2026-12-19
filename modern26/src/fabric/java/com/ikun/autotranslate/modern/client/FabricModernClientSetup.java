@@ -32,6 +32,7 @@ public final class FabricModernClientSetup {
         ClientTranslationRuntime.setConfigDir(FabricLoader.getInstance().getConfigDir().resolve("autotranslate"));
         ClientTranslationRuntime.initialize();
         ClientTranslationRuntime.enableTooltipTextClassification();
+        ClientTranslationRuntime.enableContextScopedSigns();
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> {
             ClientTranslationRuntime.rememberPlayerMessage(message.getString());

@@ -14,11 +14,14 @@ import net.minecraft.world.level.block.entity.SignText;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * In 26.x signs are rendered via a deferred submit pipeline. Guard the whole
@@ -28,6 +31,11 @@ import java.util.List;
  */
 @Mixin(AbstractSignRenderer.class)
 public abstract class SignRendererMixin {
+    @Unique
+    private static final java.lang.reflect.Field AUTOTRANSLATE$RENDER_MESSAGES = autotranslate$renderMessagesField();
+    @Unique
+    private static final Map<SignText, Long> AUTOTRANSLATE$SIGN_GENERATIONS = new WeakHashMap<>();
+
     @Shadow
     @Final
     private Font font;
@@ -37,6 +45,7 @@ public abstract class SignRendererMixin {
             at = @At("HEAD"))
     private void autotranslate$beforeSubmitSignText(SignRenderState state, PoseStack poseStack,
                                                      SubmitNodeCollector collector, SignText signText, CallbackInfo ci) {
+        autotranslate$invalidateCachedMessages(signText);
         TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreSigns());
         try {
             FormattedCharSequence[] lines = signText.getRenderMessages(state.isTextFilteringEnabled,
@@ -61,5 +70,29 @@ public abstract class SignRendererMixin {
     private void autotranslate$afterSubmitSignText(SignRenderState state, PoseStack poseStack,
                                                     SubmitNodeCollector collector, SignText signText, CallbackInfo ci) {
         TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreSigns());
+    }
+
+    @Unique
+    private static java.lang.reflect.Field autotranslate$renderMessagesField() {
+        try {
+            java.lang.reflect.Field field = SignText.class.getDeclaredField("renderMessages");
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+    }
+
+    @Unique
+    private static void autotranslate$invalidateCachedMessages(SignText signText) {
+        long generation = ClientTranslationRuntime.stateGeneration();
+        Long previous = AUTOTRANSLATE$SIGN_GENERATIONS.put(signText, generation);
+        if (previous != null && previous == generation) {
+            return;
+        }
+        try {
+            AUTOTRANSLATE$RENDER_MESSAGES.set(signText, null);
+        } catch (ReflectiveOperationException ignored) {
+        }
     }
 }
