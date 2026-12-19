@@ -3,6 +3,7 @@ package com.ikun.autotranslate.client;
 import com.ikun.autotranslate.AutoTranslateMod;
 import com.ikun.autotranslate.config.PrototypeConfig;
 import com.ikun.autotranslate.translation.FileTranslationCache;
+import com.ikun.autotranslate.translation.EdgeTranslationProvider;
 import com.ikun.autotranslate.translation.OfflineDictionaryProvider;
 import com.ikun.autotranslate.translation.OpenAiCompatibleProvider;
 import com.ikun.autotranslate.translation.PlayerContentRegistry;
@@ -63,7 +64,7 @@ public final class ClientTranslationRuntime {
         }
 
         config = loaded;
-        cache = new FileTranslationCache(configDir.resolve("cache_zh-CN.json"), TARGET_LANGUAGE);
+        cache = openCache(loaded);
         if (!shutdownHookRegistered) {
             shutdownHookRegistered = true;
             Runtime.getRuntime().addShutdownHook(new Thread(ClientTranslationRuntime::shutdown, "autotranslate-shutdown"));
@@ -88,11 +89,15 @@ public final class ClientTranslationRuntime {
         String sensitive = resolveApiKey(current);
         setSensitiveText(sensitive);
         setHideSensitive(false);
+        stopService();
+        FileTranslationCache desiredCache = openCache(current);
+        if (cache == null || !cache.file().equals(desiredCache.file())) {
+            cache = desiredCache;
+        }
         if (cache != null && cache.scrubSensitive(sensitive) > 0) {
             cache.save();
             LOGGER.info("Removed sensitive entries from translation cache");
         }
-        stopService();
         if (!current.enabled) {
             LOGGER.info("Auto translation is disabled in {}", configFile);
             return;
@@ -104,8 +109,22 @@ public final class ClientTranslationRuntime {
         }
         service = new TranslationService(provider, cache, current.maxSourceLength, current.debugLogMisses,
                 current.maxConcurrentRequests, current.ignore.playerNames);
-        LOGGER.info("Auto translation active: provider={}, model={}, endpoint={}, cachedEntries={}, cacheFile={}",
-                current.provider, current.deepseek.model, current.deepseek.endpoint, cache.size(), cache.file());
+        if (PrototypeConfig.PROVIDER_EDGE.equalsIgnoreCase(current.provider)) {
+            LOGGER.info("Auto translation active: provider=edge, target={}, cachedEntries={}, cacheFile={}",
+                    current.edgeTargetLanguage, cache.size(), cache.file());
+        } else {
+            LOGGER.info("Auto translation active: provider={}, model={}, endpoint={}, cachedEntries={}, cacheFile={}",
+                    current.provider, current.deepseek.model, current.deepseek.endpoint, cache.size(), cache.file());
+        }
+    }
+
+    private static FileTranslationCache openCache(PrototypeConfig current) {
+        if (PrototypeConfig.PROVIDER_EDGE.equalsIgnoreCase(current.provider)) {
+            String target = current.edgeTargetLanguage == null ? "zh-Hans" : current.edgeTargetLanguage;
+            String safeTarget = target.replaceAll("[^A-Za-z0-9_-]", "_");
+            return new FileTranslationCache(configDir.resolve("cache_edge_" + safeTarget + ".json"), target);
+        }
+        return new FileTranslationCache(configDir.resolve("cache_zh-CN.json"), TARGET_LANGUAGE);
     }
 
     private static TranslationProvider createProvider(PrototypeConfig current) {
@@ -113,6 +132,12 @@ public final class ClientTranslationRuntime {
         if (PrototypeConfig.PROVIDER_OFFLINE.equals(requested)) {
             LOGGER.info("Using offline demo dictionary (provider=offline); this is not real translation");
             return OfflineDictionaryProvider.load(configDir.resolve("dictionary_zh_cn.json"));
+        }
+
+        if (PrototypeConfig.PROVIDER_EDGE.equals(requested)) {
+            LOGGER.info("Using Microsoft Edge anonymous translation (experimental): target={}",
+                    current.edgeTargetLanguage);
+            return new EdgeTranslationProvider(current.edgeTargetLanguage);
         }
 
         if (PrototypeConfig.PROVIDER_DEEPSEEK.equals(requested)

@@ -112,4 +112,22 @@ class PrototypeConfigTest {
         assertFalse(ignore.itemTooltips);
         assertFalse(ignore.otherChat);
     }
+
+    @Test
+    void edgeProviderFieldsDefaultAndNormalize() {
+        PrototypeConfig config = new PrototypeConfig();
+        assertEquals(PrototypeConfig.PROVIDER_DEEPSEEK, config.provider);
+        assertEquals("zh-Hans", config.edgeTargetLanguage);
+        config.provider = " EDGE ";
+        config.edgeTargetLanguage = "en";
+        config.normalize();
+        assertEquals(PrototypeConfig.PROVIDER_EDGE, config.provider);
+        assertEquals("en", config.edgeTargetLanguage);
+        config.edgeTargetLanguage = "unsupported";
+        config.normalize();
+        assertEquals("zh-Hans", config.edgeTargetLanguage);
+        PrototypeConfig copy = config.copy();
+        assertEquals("edge", copy.provider);
+        assertEquals("zh-Hans", copy.edgeTargetLanguage);
+    }
 }

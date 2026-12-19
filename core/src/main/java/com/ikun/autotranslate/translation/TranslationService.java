@@ -44,6 +44,8 @@ public final class TranslationService implements AutoCloseable {
     private final List<Thread> workers = new ArrayList<>();
     private final int maxConcurrentRequests;
     private final boolean preservePlayerNames;
+    private final int maxBatchSize;
+    private final int maxBatchChars;
 
     public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength) {
         this(provider, cache, maxSourceLength, false, 1, false);
@@ -67,6 +69,9 @@ public final class TranslationService implements AutoCloseable {
         this.debugLogMisses = debugLogMisses;
         this.maxConcurrentRequests = Math.max(1, Math.min(24, maxConcurrentRequests));
         this.preservePlayerNames = preservePlayerNames;
+        this.maxBatchSize = Math.max(1, Math.min(64, provider.maxBatchSize()));
+        int providerBatchChars = provider.maxBatchChars();
+        this.maxBatchChars = providerBatchChars <= 0 ? Integer.MAX_VALUE : providerBatchChars;
         for (int i = 1; i <= this.maxConcurrentRequests; i++) {
             Thread worker = new Thread(this::runWorker, "autotranslate-worker-" + i);
             worker.setDaemon(true);
@@ -133,77 +138,152 @@ public final class TranslationService implements AutoCloseable {
 
     private void runWorker() {
         while (running.get() || !queue.isEmpty()) {
-            QueuedText queued;
+            QueuedText first;
             try {
-                queued = queue.poll(200, TimeUnit.MILLISECONDS);
+                first = queue.poll(200, TimeUnit.MILLISECONDS);
             } catch (InterruptedException exception) {
                 if (!running.get()) {
                     break;
                 }
                 continue;
             }
-            if (queued == null) {
+            if (first == null) {
                 continue;
             }
 
+            if (first.generation != cache.generation()) {
+                inFlight.remove(first.key, first.generation);
+                continue;
+            }
+            List<QueuedText> batch = new ArrayList<>();
+            batch.add(first);
+            int batchChars = first.key.length();
+            while (batch.size() < maxBatchSize) {
+                QueuedText next = queue.poll();
+                if (next == null) {
+                    break;
+                }
+                if (next.generation != first.generation) {
+                    // A cache clear happened while collecting this request; let
+                    // another worker handle the newer generation.
+                    queue.offer(next);
+                    break;
+                }
+                if (batchChars + next.key.length() > maxBatchChars) {
+                    queue.offer(next);
+                    break;
+                }
+                batch.add(next);
+                batchChars += next.key.length();
+            }
+            if (!processBatch(batch)) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * Translates one provider call worth of queued texts. Returns false when
+     * the worker was interrupted while the service is stopping.
+     */
+    private boolean processBatch(List<QueuedText> batch) {
+        long generation = batch.get(0).generation;
+        List<BatchItem> items = new ArrayList<>();
+        for (QueuedText queued : batch) {
             String key = queued.key;
-            long generation = queued.generation;
-            try {
-                if (cache.generation() != generation) {
-                    continue;
+            if (cache.generation() != generation) {
+                continue;
+            }
+            RetryState retry = retryAfterNanos.get(key);
+            if (retry != null && retry.generation == generation && System.nanoTime() < retry.retryAfterNanos) {
+                continue;
+            }
+            PlayerNameProtection.Masked masked = preservePlayerNames
+                    ? PlayerNameProtection.mask(key, PlayerNameRegistry.snapshot())
+                    : null;
+            if (masked != null && masked.tokens().isEmpty()) {
+                masked = null;
+            }
+            items.add(new BatchItem(key, masked, masked == null ? key : masked.text()));
+        }
+        if (items.isEmpty()) {
+            for (QueuedText queued : batch) {
+                inFlight.remove(queued.key, queued.generation);
+            }
+            return true;
+        }
+        boolean interruptedStop = false;
+        try {
+            providerCalls.incrementAndGet();
+            List<String> translatedList;
+            if (items.size() == 1) {
+                String translated = provider.translate(items.get(0).payload);
+                translatedList = translated == null ? null : List.of(translated);
+            } else {
+                List<String> payloads = new ArrayList<>(items.size());
+                for (BatchItem item : items) {
+                    payloads.add(item.payload);
                 }
-                RetryState retry = retryAfterNanos.get(key);
-                if (retry != null && retry.generation == generation && System.nanoTime() < retry.retryAfterNanos) {
-                    continue;
-                }
-                PlayerNameProtection.Masked masked = preservePlayerNames
-                        ? PlayerNameProtection.mask(key, PlayerNameRegistry.snapshot())
-                        : null;
-                if (masked != null && masked.tokens().isEmpty()) {
-                    masked = null;
-                }
-                providerCalls.incrementAndGet();
-                String translated = provider.translate(masked == null ? key : masked.text());
+                translatedList = provider.translateBatch(payloads);
+            }
+            if (translatedList == null || translatedList.size() != items.size()) {
+                throw new java.io.IOException("Translation provider returned an unexpected batch result");
+            }
+            boolean dirty = false;
+            for (int i = 0; i < items.size(); i++) {
+                BatchItem item = items.get(i);
+                String translated = translatedList.get(i);
                 if (cache.generation() != generation) {
                     continue;
                 }
                 if (translated == null || translated.isBlank()) {
-                    retryAfterNanos.put(key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
+                    retryAfterNanos.put(item.key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
                     continue;
                 }
-
                 String cleaned = translated.strip();
-                if (masked != null) {
-                    String restored = masked.restore(cleaned);
+                if (item.masked != null) {
+                    String restored = item.masked.restore(cleaned);
                     if (restored == null) {
                         // Never cache a response that lost a player name placeholder.
-                        retryAfterNanos.put(key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
+                        retryAfterNanos.put(item.key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
                         continue;
                     }
                     cleaned = restored.strip();
                 }
                 // Also remember an unchanged answer (common for proper names):
                 // otherwise the same text would be queued again on every frame.
-                if (cache.putIfGeneration(key, cleaned, generation)) {
-                    retryAfterNanos.remove(key);
-                    cache.save();
+                if (cache.putIfGeneration(item.key, cleaned, generation)) {
+                    retryAfterNanos.remove(item.key);
+                    dirty = true;
                 }
-            } catch (InterruptedException exception) {
-                if (!running.get()) {
-                    break;
+            }
+            if (dirty) {
+                cache.save();
+            }
+        } catch (InterruptedException exception) {
+            if (!running.get()) {
+                interruptedStop = true;
+            } else if (cache.generation() == generation) {
+                for (BatchItem item : items) {
+                    retryAfterNanos.put(item.key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
                 }
-                if (cache.generation() == generation) {
-                    retryAfterNanos.put(key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
+            }
+        } catch (Exception exception) {
+            if (cache.generation() == generation) {
+                for (BatchItem item : items) {
+                    retryAfterNanos.put(item.key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
                 }
-            } catch (Exception exception) {
-                if (cache.generation() == generation) {
-                    retryAfterNanos.put(key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
-                }
-                LOGGER.warn("Translation failed via {}: {}", provider.getClass().getSimpleName(), exception.toString());
-            } finally {
-                inFlight.remove(key, generation);
+            }
+            LOGGER.warn("Translation failed via {}: {}", provider.getClass().getSimpleName(), exception.toString());
+        } finally {
+            for (QueuedText queued : batch) {
+                inFlight.remove(queued.key, queued.generation);
             }
         }
+        return !interruptedStop;
+    }
+
+    private record BatchItem(String key, PlayerNameProtection.Masked masked, String payload) {
     }
 
     /**

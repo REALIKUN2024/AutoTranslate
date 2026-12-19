@@ -12,6 +12,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 
 /**
  * Small JSON config for the feasibility prototype. It intentionally avoids
@@ -21,6 +22,11 @@ public final class PrototypeConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static final String PROVIDER_DEEPSEEK = "deepseek";
     public static final String PROVIDER_OFFLINE = "offline";
+    public static final String PROVIDER_EDGE = "edge";
+    public static final String DEFAULT_EDGE_TARGET_LANGUAGE = "zh-Hans";
+    public static final String[] EDGE_TARGET_LANGUAGES = {
+            DEFAULT_EDGE_TARGET_LANGUAGE, "zh-Hant", "en", "ja"
+    };
     public static final int MIN_CONCURRENT_REQUESTS = 1;
     public static final int MAX_CONCURRENT_REQUESTS = 24;
     public static final int DEFAULT_CONCURRENT_REQUESTS = 5;
@@ -28,6 +34,8 @@ public final class PrototypeConfig {
     public boolean enabled = true;
     /** "deepseek" uses the configured chat endpoint; "offline" is the bundled demo dictionary. */
     public String provider = PROVIDER_DEEPSEEK;
+    /** Microsoft Edge anonymous translation target language (BCP-47 tag). */
+    public String edgeTargetLanguage = DEFAULT_EDGE_TARGET_LANGUAGE;
     public int maxSourceLength = 1000;
     public int maxConcurrentRequests = DEFAULT_CONCURRENT_REQUESTS;
     /** Diagnostic only: log each new candidate string once. Off by default because chat is private. */
@@ -89,6 +97,23 @@ public final class PrototypeConfig {
     public void normalize() {
         if (provider == null || provider.isBlank()) {
             provider = PROVIDER_DEEPSEEK;
+        } else {
+            provider = provider.trim().toLowerCase(Locale.ROOT);
+        }
+        if (edgeTargetLanguage == null || edgeTargetLanguage.isBlank()) {
+            edgeTargetLanguage = DEFAULT_EDGE_TARGET_LANGUAGE;
+        } else {
+            edgeTargetLanguage = edgeTargetLanguage.trim();
+        }
+        boolean validEdgeTarget = false;
+        for (String language : EDGE_TARGET_LANGUAGES) {
+            if (language.equals(edgeTargetLanguage)) {
+                validEdgeTarget = true;
+                break;
+            }
+        }
+        if (!validEdgeTarget) {
+            edgeTargetLanguage = DEFAULT_EDGE_TARGET_LANGUAGE;
         }
         if (maxSourceLength < 16) {
             maxSourceLength = 16;

@@ -4,7 +4,7 @@
 
 让 Minecraft 里的英文和语言文本自动显示为简体中文的客户端模组。
 
-Auto Translate 在渲染文字时接入 DeepSeek（OpenAI 兼容 Chat Completions）翻译，译文会写入本地缓存，同样的文本下次直接显示中文。支持 **Forge、Fabric、NeoForge**，覆盖 **Minecraft 1.20.1 – 26.4**。
+Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completions）** 或 **Microsoft Edge 翻译（免 Key，实验性）**，译文会写入本地缓存，同样的文本下次直接显示中文。支持 **Forge、Fabric、NeoForge**，覆盖 **Minecraft 1.20.1 – 26.4**。
 
 > 纯客户端模组：只需要安装在客户端，不需要安装到服务器。
 
@@ -42,18 +42,31 @@ Auto Translate 在渲染文字时接入 DeepSeek（OpenAI 兼容 Chat Completion
 
 ## 配置
 
-在配置页填写：
+配置页最顶端是 **“翻译提供商：DeepSeek / Microsoft Edge”** 按钮，点击即可切换。下方的选项区会随提供商变化；切换提供商不会丢失另一边的配置草稿。
+
+### DeepSeek
 
 - **API Key**：你的 DeepSeek API Key。默认用 `*` 遮罩，可点“显示 Key”查看。
   也可以把 Key 写到环境变量 `DEEPSEEK_API_KEY` 或 `AUTOTRANSLATE_API_KEY`，让输入框留空。
 - **API 地址**：默认 `https://api.deepseek.com/chat/completions`。
 - **模型**：默认 `deepseek-chat`。
+
+### Microsoft Edge 翻译（实验性）
+
+- **无需 API Key**：使用 Microsoft Edge 匿名翻译端点，不开 DeepSeek 也能翻译。
+- **目标语言**：按钮点击在 `简体中文 (zh-Hans)`、`繁體中文 (zh-Hant)`、`English (en)`、`日本語 (ja)` 之间切换。
+- 原文和需要翻译的文本会发送给 Microsoft；该接口是非官方匿名端点，可能限流、改变格式或不可用。
+- 短文本会自动合并批量发送，最多 12 段、合计 12,000 字符；失败的批次保留原文，不会把错位译文写入缓存。
+- Edge 失败只影响 Edge，不会破坏之前保存的 DeepSeek 配置。
+
+### 公共选项
+
 - **并发请求数**：最低 `1`、最高 `24`、默认 `5`。`1` 等同于原来的串行翻译；点击“保存并应用”后立即重建后台翻译队列并生效。填写范围外的数字或非数字会提示“保存失败”，不会写入配置。
 
 配置页按钮：
 
 - **自动翻译：开/关**：临时开关自动翻译。
-- **测试连接**：用当前表单内容发送一次测试翻译，不会保存配置或改写缓存。
+- **测试连接**：按当前选中的提供商实际测试翻译，不会保存配置或改写缓存。
 - **管理缓存条目**：先保存当前配置，再打开缓存条目页面。
 - **忽略项设置**：先保存当前配置，再打开逐项忽略开关页面。
 - **保存并应用**：保存到磁盘并立即重建翻译后台线程，无需重启游戏。
@@ -61,12 +74,14 @@ Auto Translate 在渲染文字时接入 DeepSeek（OpenAI 兼容 Chat Completion
 - **取消**：关闭页面并放弃未保存的更改。
 
 > [!WARNING]
-> API Key 默认以明文保存在本地的 `config/autotranslate/config.json`。不要把这个文件或包含 Key 的日志上传、分享或提交到公开仓库。
+> DeepSeek 的 API Key 默认以明文保存在本地的 `config/autotranslate/config.json`。不要把这个文件或包含 Key 的日志上传、分享或提交到公开仓库。使用 Edge 时，待翻译文本会发送给 Microsoft 的匿名翻译端点。
 
 配置与缓存位置：游戏实例目录下的 `config/autotranslate/`（Forge 开发环境等运行目录中对应 `run/config/autotranslate/`）。
 
-- `config.json`：API 设置、自动翻译开关、并发数和全部忽略项。
-- `cache_zh-CN.json`：`entries` 保存“原文 → 译文”，`disabled` 保存被关闭的缓存条目原文。
+- `config.json`：提供商选择、DeepSeek 设置、Edge 目标语言、自动翻译开关、并发数和全部忽略项。
+- DeepSeek 使用 `cache_zh-CN.json`。
+- Microsoft Edge 按目标语言使用独立缓存，例如 `cache_edge_zh-Hans.json`、`cache_edge_en.json`，避免中英文缓存混用。
+- 缓存文件的 `entries` 保存“原文 → 译文”，`disabled` 保存被关闭的缓存条目原文。
 
 ### 缓存条目
 

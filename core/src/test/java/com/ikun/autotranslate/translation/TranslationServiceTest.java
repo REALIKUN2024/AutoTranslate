@@ -5,6 +5,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -303,6 +306,54 @@ class TranslationServiceTest {
             cache.setEnabled("Options...", true);
             assertEquals("选项...", service.translate("Options..."));
         }
+    }
+
+    @Test
+    void batchCapableProviderReceivesQueuedTextsInOneMappedRequest() throws Exception {
+        List<List<String>> batches = Collections.synchronizedList(new ArrayList<>());
+        TranslationProvider provider = new TranslationProvider() {
+            @Override
+            public String translate(String source) {
+                return "译 " + source;
+            }
+
+            @Override
+            public int maxBatchSize() {
+                return 4;
+            }
+
+            @Override
+            public int maxBatchChars() {
+                return 100;
+            }
+
+            @Override
+            public List<String> translateBatch(List<String> sources) {
+                batches.add(new ArrayList<>(sources));
+                List<String> result = new ArrayList<>();
+                for (String source : sources) {
+                    result.add("译 " + source);
+                }
+                return result;
+            }
+        };
+        FileTranslationCache cache = cache();
+        try (TranslationService service = new TranslationService(provider, cache, 1000, false, 1, false)) {
+            service.translate("Apple");
+            service.translate("Banana");
+            service.translate("Cherry");
+            await(() -> service.peekTranslation("Apple") != null
+                    && service.peekTranslation("Banana") != null
+                    && service.peekTranslation("Cherry") != null);
+            assertEquals("译 Apple", service.translate("Apple"));
+            assertEquals("译 Banana", service.translate("Banana"));
+            assertEquals("译 Cherry", service.translate("Cherry"));
+        }
+        assertTrue(batches.stream().anyMatch(batch -> batch.size() >= 2), "queued texts should share a batch");
+        assertTrue(batches.stream().allMatch(batch -> batch.size() <= 4));
+        assertEquals("译 Apple", cache.get("Apple"));
+        assertEquals("译 Banana", cache.get("Banana"));
+        assertEquals("译 Cherry", cache.get("Cherry"));
     }
 
     @Test

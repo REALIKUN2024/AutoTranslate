@@ -1,6 +1,7 @@
 package com.ikun.autotranslate.client;
 
 import com.ikun.autotranslate.config.PrototypeConfig;
+import com.ikun.autotranslate.translation.EdgeTranslationProvider;
 import com.ikun.autotranslate.translation.OpenAiCompatibleProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,7 +35,7 @@ public final class AutoTranslateConfigScreen extends Screen {
     private static final int COLOR_ERROR = 0xFF5555;
     private static final int FIELD_HEIGHT = 20;
     private static final int ROW_STEP = 31;
-    private static final int STATUS_Y = 150;
+    private static final int STATUS_Y = 157;
     private static final String TEST_SOURCE = "Singleplayer";
 
     private final Screen parent;
@@ -50,6 +51,8 @@ public final class AutoTranslateConfigScreen extends Screen {
     private Button clearCacheButton;
     private Button openCacheButton;
     private Button openIgnoreButton;
+    private Button providerButton;
+    private Button edgeLanguageButton;
 
     private boolean showKey;
     private boolean testing;
@@ -65,7 +68,7 @@ public final class AutoTranslateConfigScreen extends Screen {
     private int bottomButtonsY;
 
     public AutoTranslateConfigScreen(Screen parent) {
-        super(Component.literal("Auto Translate - DeepSeek 配置"));
+        super(Component.literal("Auto Translate - 翻译设置"));
         this.parent = parent;
         this.draft = ClientTranslationRuntime.getConfig();
         this.statusText = defaultStatus();
@@ -79,10 +82,13 @@ public final class AutoTranslateConfigScreen extends Screen {
 
         this.contentWidth = Math.min(300, this.width - 24);
         this.contentLeft = (this.width - this.contentWidth) / 2;
-        this.apiKeyLabelY = 28;
+        if (!isEdgeProvider(this.draft)) {
+            this.draft.provider = PrototypeConfig.PROVIDER_DEEPSEEK;
+        }
+        this.apiKeyLabelY = 40;
         this.endpointLabelY = this.apiKeyLabelY + ROW_STEP;
         this.modelLabelY = this.apiKeyLabelY + ROW_STEP * 2;
-        this.bottomButtonsY = this.height - 28;
+        this.bottomButtonsY = this.height - 24;
 
         int showWidth = 52;
         int gap = 6;
@@ -123,7 +129,7 @@ public final class AutoTranslateConfigScreen extends Screen {
         this.modelBox.setResponder(value -> this.onFieldEdited());
         this.addRenderableWidget(this.modelBox);
 
-        this.concurrencyBox = new EditBox(this.font, this.contentLeft, 172, 52, FIELD_HEIGHT,
+        this.concurrencyBox = new EditBox(this.font, this.contentLeft, 180, 52, FIELD_HEIGHT,
                 Component.literal("并发请求数"));
         this.concurrencyBox.setMaxLength(2);
         this.concurrencyBox.setValue(Integer.toString(this.draft.maxConcurrentRequests));
@@ -137,7 +143,7 @@ public final class AutoTranslateConfigScreen extends Screen {
         });
         this.addRenderableWidget(this.concurrencyBox);
 
-        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 4;
+        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 2;
         int halfWidth = (this.contentWidth - 8) / 2;
         this.enabledButton = Button.builder(enabledLabel(), button -> {
             this.draft.enabled = !this.draft.enabled;
@@ -166,13 +172,31 @@ public final class AutoTranslateConfigScreen extends Screen {
 
         int manageWidth = (this.contentWidth - bottomGap) / 2;
         this.openCacheButton = Button.builder(Component.literal("管理缓存条目"), button -> this.saveAndOpenCache())
-                .bounds(this.contentLeft, 197, manageWidth, FIELD_HEIGHT).build();
+                .bounds(this.contentLeft, 203, manageWidth, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openCacheButton);
         this.openIgnoreButton = Button.builder(Component.literal("忽略项设置"), button -> this.saveAndOpenIgnore())
-                .bounds(this.contentLeft + manageWidth + bottomGap, 197,
+                .bounds(this.contentLeft + manageWidth + bottomGap, 203,
                         this.contentWidth - manageWidth - bottomGap, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openIgnoreButton);
 
+        this.providerButton = Button.builder(providerLabel(), button -> {
+            this.draft.provider = isEdgeProvider(this.draft)
+                    ? PrototypeConfig.PROVIDER_DEEPSEEK
+                    : PrototypeConfig.PROVIDER_EDGE;
+            this.statusText = defaultStatus();
+            this.statusColor = COLOR_HINT;
+            this.updateProviderVisibility();
+        }).bounds(this.contentLeft, 17, this.contentWidth, FIELD_HEIGHT).build();
+        this.addRenderableWidget(this.providerButton);
+
+        this.edgeLanguageButton = Button.builder(edgeLanguageLabel(), button -> {
+            this.draft.edgeTargetLanguage = nextEdgeLanguage(this.draft.edgeTargetLanguage);
+            button.setMessage(edgeLanguageLabel());
+            this.onFieldEdited();
+        }).bounds(this.contentLeft, 82, this.contentWidth, FIELD_HEIGHT).build();
+        this.addRenderableWidget(this.edgeLanguageButton);
+
+        this.updateProviderVisibility();
         this.applyTestingState();
     }
 
@@ -182,6 +206,55 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     private Component showKeyLabel() {
         return Component.literal(this.showKey ? "隐藏 Key" : "显示 Key");
+    }
+
+    private static boolean isEdgeProvider(PrototypeConfig config) {
+        return PrototypeConfig.PROVIDER_EDGE.equalsIgnoreCase(config.provider);
+    }
+
+    private Component providerLabel() {
+        return Component.literal("翻译提供商："
+                + (isEdgeProvider(this.draft) ? "Microsoft Edge" : "DeepSeek"));
+    }
+
+    private Component edgeLanguageLabel() {
+        String tag = this.draft.edgeTargetLanguage == null ? "zh-Hans" : this.draft.edgeTargetLanguage;
+        String name = switch (tag) {
+            case "zh-Hant" -> "繁體中文";
+            case "en" -> "English";
+            case "ja" -> "日本語";
+            default -> "简体中文";
+        };
+        return Component.literal("目标语言：" + name + " (" + tag + ")");
+    }
+
+    private static String nextEdgeLanguage(String current) {
+        String[] languages = PrototypeConfig.EDGE_TARGET_LANGUAGES;
+        for (int i = 0; i < languages.length; i++) {
+            if (languages[i].equals(current)) {
+                return languages[(i + 1) % languages.length];
+            }
+        }
+        return PrototypeConfig.DEFAULT_EDGE_TARGET_LANGUAGE;
+    }
+
+    private void updateProviderVisibility() {
+        boolean edge = isEdgeProvider(this.draft);
+        if (this.providerButton != null) {
+            this.providerButton.setMessage(providerLabel());
+        }
+        if (this.apiKeyBox != null) {
+            setWidgetVisible(this.apiKeyBox, !edge);
+            setWidgetVisible(this.showKeyButton, !edge);
+            setWidgetVisible(this.endpointBox, !edge);
+            setWidgetVisible(this.modelBox, !edge);
+            setWidgetVisible(this.edgeLanguageButton, edge);
+            this.edgeLanguageButton.setMessage(edgeLanguageLabel());
+        }
+    }
+
+    private static void setWidgetVisible(net.minecraft.client.gui.components.AbstractWidget widget, boolean visible) {
+        widget.visible = visible;
     }
 
     private FormattedCharSequence maskKey(String value, int cursorPosition) {
@@ -239,6 +312,9 @@ public final class AutoTranslateConfigScreen extends Screen {
         if (PrototypeConfig.PROVIDER_OFFLINE.equalsIgnoreCase(this.draft.provider)) {
             return "当前配置为离线演示模式；保存后会切换为 DeepSeek 在线翻译。";
         }
+        if (isEdgeProvider(this.draft)) {
+            return "Microsoft Edge 翻译（实验性）：无需 API Key；原文会发送给 Microsoft。";
+        }
         if (ClientTranslationRuntime.resolveApiKey(this.draft).isBlank()) {
             return "尚未配置 API Key；填写后请先测试连接，再保存。";
         }
@@ -256,6 +332,11 @@ public final class AutoTranslateConfigScreen extends Screen {
             return;
         }
         syncDraftFromFields();
+
+        if (isEdgeProvider(this.draft)) {
+            testEdgeConnection();
+            return;
+        }
 
         String apiKey = ClientTranslationRuntime.resolveApiKey(this.draft);
         if (apiKey.isBlank()) {
@@ -312,6 +393,44 @@ public final class AutoTranslateConfigScreen extends Screen {
         thread.start();
     }
 
+    private void testEdgeConnection() {
+        long generation = ++this.testGeneration;
+        setTesting(true);
+        setStatus("正在测试 Microsoft Edge 连接...", COLOR_HINT);
+        String target = this.draft.edgeTargetLanguage;
+        Thread thread = new Thread(() -> {
+            String result;
+            int color;
+            try {
+                EdgeTranslationProvider provider = new EdgeTranslationProvider(target);
+                String translated = provider.translate(TEST_SOURCE);
+                if (translated == null || translated.isBlank()) {
+                    throw new IOException("服务没有返回译文");
+                }
+                String preview = translated.strip();
+                if (preview.length() > 80) {
+                    preview = preview.substring(0, 80) + "…";
+                }
+                result = "连接成功（Edge）：" + TEST_SOURCE + " → " + preview;
+                color = COLOR_SUCCESS;
+            } catch (Throwable throwable) {
+                result = "连接失败：" + describeFailure(throwable);
+                color = COLOR_ERROR;
+            }
+            final String resultText = result;
+            final int resultColor = color;
+            Minecraft.getInstance().execute(() -> {
+                if (this.testGeneration != generation || Minecraft.getInstance().screen != this) {
+                    return;
+                }
+                setTesting(false);
+                setStatus(resultText, resultColor);
+            });
+        }, "autotranslate-edge-config-test");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     private static String describeFailure(Throwable throwable) {
         if (throwable instanceof HttpTimeoutException || throwable instanceof SocketTimeoutException) {
             return "连接超时";
@@ -323,9 +442,9 @@ public final class AutoTranslateConfigScreen extends Screen {
         if (message == null || message.isBlank()) {
             return throwable.getClass().getSimpleName();
         }
-        String httpPrefix = "Translation endpoint returned HTTP ";
-        if (message.startsWith(httpPrefix)) {
-            String code = message.substring(httpPrefix.length()).trim();
+        int httpIndex = message.indexOf("returned HTTP ");
+        if (httpIndex >= 0) {
+            String code = message.substring(httpIndex + "returned HTTP ".length()).trim();
             return switch (code) {
                 case "401" -> "API Key 无效或无权限（HTTP 401）";
                 case "402" -> "账户余额不足（HTTP 402）";
@@ -353,6 +472,8 @@ public final class AutoTranslateConfigScreen extends Screen {
             this.concurrencyBox.setEditable(editable);
             this.enabledButton.active = editable;
             this.showKeyButton.active = editable;
+            this.providerButton.active = editable;
+            this.edgeLanguageButton.active = editable && isEdgeProvider(this.draft);
             this.testButton.active = editable;
             this.clearCacheButton.active = editable;
             this.openCacheButton.active = editable;
@@ -406,10 +527,9 @@ public final class AutoTranslateConfigScreen extends Screen {
             return false;
         }
         this.draft.maxConcurrentRequests = concurrency;
-        this.draft.provider = PrototypeConfig.PROVIDER_DEEPSEEK;
         try {
             this.draft.normalize();
-            if (!isValidEndpoint(this.draft.deepseek.endpoint)) {
+            if (!isEdgeProvider(this.draft) && !isValidEndpoint(this.draft.deepseek.endpoint)) {
                 setStatus("保存失败：API 地址格式无效，请填写完整的 http(s) 地址。", COLOR_ERROR);
                 return false;
             }
@@ -441,17 +561,26 @@ public final class AutoTranslateConfigScreen extends Screen {
         TranslationGuard.enter();
         try {
             this.renderBackground(graphics);
-            graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
-            graphics.fill(this.contentLeft, 21, this.contentLeft + this.contentWidth, 22, 0x60FFFFFF);
+            graphics.drawCenteredString(this.font, this.title, this.width / 2, 4, COLOR_TEXT);
+            graphics.fill(this.contentLeft, 14, this.contentLeft + this.contentWidth, 15, 0x60FFFFFF);
 
-            graphics.drawString(this.font, "API Key", this.contentLeft, this.apiKeyLabelY, COLOR_LABEL, false);
-            graphics.drawString(this.font, "API 地址", this.contentLeft, this.endpointLabelY, COLOR_LABEL, false);
-            graphics.drawString(this.font, "模型", this.contentLeft, this.modelLabelY, COLOR_LABEL, false);
-            graphics.drawString(this.font, "并发请求数（1–24）", this.contentLeft, 160, COLOR_LABEL, false);
+            if (isEdgeProvider(this.draft)) {
+                graphics.drawString(this.font, "Microsoft Edge 翻译（实验性）", this.contentLeft, 40, COLOR_HINT, false);
+                graphics.drawString(this.font, "无需 API Key；原文会发送给 Microsoft。", this.contentLeft, 51, COLOR_HINT, false);
+                graphics.drawString(this.font, "非官方匿名接口，可能限流或变更。", this.contentLeft, 62, COLOR_HINT, false);
+            } else {
+                graphics.drawString(this.font, "API Key", this.contentLeft, this.apiKeyLabelY, COLOR_LABEL, false);
+                graphics.drawString(this.font, "API 地址", this.contentLeft, this.endpointLabelY, COLOR_LABEL, false);
+                graphics.drawString(this.font, "模型", this.contentLeft, this.modelLabelY, COLOR_LABEL, false);
+            }
+            graphics.drawString(this.font, "并发请求数（1–24）", this.contentLeft, 169, COLOR_LABEL, false);
 
             if (this.statusText != null && !this.statusText.isEmpty()) {
-                graphics.drawWordWrap(this.font, Component.literal(this.statusText),
-                        this.contentLeft, STATUS_Y, this.contentWidth, this.statusColor);
+                String status = this.statusText;
+                if (this.font.width(status) > this.contentWidth) {
+                    status = this.font.plainSubstrByWidth(status, this.contentWidth);
+                }
+                graphics.drawString(this.font, status, this.contentLeft, STATUS_Y, this.statusColor, false);
             }
             super.render(graphics, mouseX, mouseY, partialTick);
         } finally {
