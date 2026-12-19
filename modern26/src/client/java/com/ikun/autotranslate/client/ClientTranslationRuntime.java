@@ -477,7 +477,14 @@ public final class ClientTranslationRuntime {
 
     /** Enables context-scoped custom-item filtering when the loader records tooltip lines. */
     public static void enableTooltipTextClassification() {
-        tooltipTextClassification = true;
+        try {
+            // 26.1.2 still calls its HUD class Gui; only 26.2+ has the Hud guard mixin.
+            Class.forName("net.minecraft.client.gui.Hud", false,
+                    ClientTranslationRuntime.class.getClassLoader());
+            tooltipTextClassification = true;
+        } catch (ClassNotFoundException ignored) {
+            // Keep the legacy global fallback on 26.1.2 until it has a Gui HUD guard.
+        }
     }
 
     public static void enableContextScopedSigns() {
@@ -553,13 +560,6 @@ public final class ClientTranslationRuntime {
     public static String translate(String source) {
         if (source == null) {
             return null;
-        }
-        if (source.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER)) {
-            String clean = source.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length());
-            if (shouldIgnoreCustomItemText()) {
-                return clean;
-            }
-            source = clean;
         }
         if (isSensitiveText(source)) {
             return protectSensitive(source);

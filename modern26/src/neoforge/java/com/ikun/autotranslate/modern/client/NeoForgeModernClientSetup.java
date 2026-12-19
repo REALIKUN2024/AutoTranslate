@@ -31,6 +31,8 @@ public final class NeoForgeModernClientSetup {
     public static synchronized void initialize(IEventBus modBus) {
         ClientTranslationRuntime.setConfigDir(FMLPaths.CONFIGDIR.get().resolve("autotranslate"));
         ClientTranslationRuntime.initialize();
+        ClientTranslationRuntime.enableTooltipTextClassification();
+        ClientTranslationRuntime.enableContextScopedSigns();
 
         NeoForge.EVENT_BUS.addListener(NeoForgeModernClientSetup::onChatReceived);
         NeoForge.EVENT_BUS.addListener(NeoForgeModernClientSetup::onOutgoingChat);
