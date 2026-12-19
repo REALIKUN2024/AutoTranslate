@@ -1,5 +1,6 @@
 package com.ikun.autotranslate.client;
 
+import com.ikun.autotranslate.translation.PlayerContentRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -23,6 +24,13 @@ public final class TextTranslation {
     }
 
     public static String plain(String source) {
+        if (source != null && source.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER)) {
+            String clean = source.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length());
+            if (ClientTranslationRuntime.shouldIgnoreCustomItemText()) {
+                return clean;
+            }
+            source = clean;
+        }
         if (ClientTranslationRuntime.isSensitiveText(source)) {
             return ClientTranslationRuntime.protectSensitive(source);
         }
@@ -38,7 +46,9 @@ public final class TextTranslation {
             collector.append(style, codePoint);
             return true;
         });
-        return collector.text();
+        String text = collector.text();
+        return text.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER)
+                ? text.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length()) : text;
     }
 
     public static FormattedCharSequence sequence(FormattedCharSequence source) {
@@ -53,16 +63,23 @@ public final class TextTranslation {
         });
 
         String original = collector.text();
+        boolean marked = original.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER);
+        if (marked) {
+            original = original.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length());
+            if (ClientTranslationRuntime.shouldIgnoreCustomItemText()) {
+                return FormattedCharSequence.forward(original, visualStyleOnly(collector.dominantStyle()));
+            }
+        }
         if (ClientTranslationRuntime.isSensitiveText(original)) {
             String protectedText = ClientTranslationRuntime.protectSensitive(original);
             if (protectedText.equals(original)) {
-                return source;
+                return marked ? FormattedCharSequence.forward(original, visualStyleOnly(collector.dominantStyle())) : source;
             }
             return FormattedCharSequence.forward(protectedText, visualStyleOnly(collector.dominantStyle()));
         }
         String translated = ClientTranslationRuntime.translate(original);
         if (translated == null || translated.equals(original)) {
-            return source;
+            return marked ? FormattedCharSequence.forward(original, visualStyleOnly(collector.dominantStyle())) : source;
         }
         return FormattedCharSequence.forward(translated, visualStyleOnly(collector.dominantStyle()));
     }
@@ -79,16 +96,23 @@ public final class TextTranslation {
         }, Style.EMPTY);
 
         String original = collector.text();
+        boolean marked = original.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER);
+        if (marked) {
+            original = original.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length());
+            if (ClientTranslationRuntime.shouldIgnoreCustomItemText()) {
+                return Component.literal(original).withStyle(visualStyleOnly(collector.dominantStyle()));
+            }
+        }
         if (ClientTranslationRuntime.isSensitiveText(original)) {
             String protectedText = ClientTranslationRuntime.protectSensitive(original);
             if (protectedText.equals(original)) {
-                return source;
+                return marked ? Component.literal(original).withStyle(visualStyleOnly(collector.dominantStyle())) : source;
             }
             return Component.literal(protectedText).withStyle(visualStyleOnly(collector.dominantStyle()));
         }
         String translated = ClientTranslationRuntime.translate(original);
         if (translated == null || translated.equals(original)) {
-            return source;
+            return marked ? Component.literal(original).withStyle(visualStyleOnly(collector.dominantStyle())) : source;
         }
         return Component.literal(translated).withStyle(visualStyleOnly(collector.dominantStyle()));
     }

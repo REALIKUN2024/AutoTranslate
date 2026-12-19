@@ -41,6 +41,7 @@ public final class ClientTranslationRuntime {
     private static volatile String sensitiveText;
     private static volatile boolean hideSensitive;
     private static boolean shutdownHookRegistered;
+    private static volatile boolean tooltipTextClassification;
     private static final int MAX_PERSISTED_CUSTOM_ITEM_NAMES = 2000;
     private static final java.util.LinkedHashSet<String> PERSISTED_CUSTOM_ITEM_NAMES = new java.util.LinkedHashSet<>();
     private static Path customItemNamesFile;
@@ -469,7 +470,8 @@ public final class ClientTranslationRuntime {
         return (ignore.playerChat && PlayerContentRegistry.isPlayerChat(source))
                 || (ignore.otherChat && PlayerContentRegistry.isOtherChat(source))
                 || (ignore.commandFeedback && PlayerContentRegistry.isCommandFeedback(source))
-                || (ignore.customItemText && PlayerContentRegistry.isCustomItemText(source))
+                || (!tooltipTextClassification && ignore.customItemText
+                    && PlayerContentRegistry.isCustomItemText(source))
                 || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source))
                 || (ignore.signText && PlayerContentRegistry.isSignText(source));
     }
@@ -479,6 +481,16 @@ public final class ClientTranslationRuntime {
         PlayerNameRegistry.clear();
         lastOutgoingCommandAtMs = 0L;
         restoreCustomItemNames();
+    }
+
+    /** Enables context-scoped custom-item filtering when the loader records tooltip lines. */
+    public static void enableTooltipTextClassification() {
+        tooltipTextClassification = true;
+    }
+
+    public static boolean shouldIgnoreCustomItemText() {
+        PrototypeConfig current = config;
+        return current != null && current.ignore != null && current.ignore.customItemText;
     }
 
     /**
