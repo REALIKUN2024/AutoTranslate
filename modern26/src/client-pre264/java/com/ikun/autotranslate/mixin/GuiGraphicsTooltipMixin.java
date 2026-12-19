@@ -16,18 +16,56 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Scopes custom item-name exclusion to the actual tooltip draw call. */
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsTooltipMixin {
     @Unique
     private boolean autotranslate$suppressCustomItemTooltip;
+    @Unique
+    private static final java.lang.reflect.Field AUTOTRANSLATE$MODERNUI_STACK = autotranslate$modernUiStackField();
+
+    @Unique
+    private static java.lang.reflect.Field autotranslate$modernUiStackField() {
+        try {
+            java.lang.reflect.Field field = GuiGraphicsExtractor.class.getDeclaredField("modernUI_MC$tooltipStack");
+            field.setAccessible(true);
+            return field;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @Unique
+    private ItemStack autotranslate$modernUiTooltipStack() {
+        if (AUTOTRANSLATE$MODERNUI_STACK == null) {
+            return null;
+        }
+        try {
+            Object value = AUTOTRANSLATE$MODERNUI_STACK.get(this);
+            return value instanceof ItemStack stack ? stack : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 
     @WrapMethod(method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V")
     private void autotranslate$rememberCustomItemTooltip(Font font, ItemStack stack, int x, int y,
                                                           Operation<Void> original) {
         this.autotranslate$suppressCustomItemTooltip = autotranslate$isPlayerCustomItem(stack);
         original.call(font, stack, x, y);
+    }
+
+    @WrapMethod(method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;)V")
+    private void autotranslate$rememberModernUiTooltip(Font font, List<Component> lines,
+                                                       Optional<net.minecraft.world.inventory.tooltip.TooltipComponent> image,
+                                                       int x, int y, Identifier style, Operation<Void> original) {
+        ItemStack stack = this.autotranslate$modernUiTooltipStack();
+        if (stack != null && !stack.isEmpty()) {
+            this.autotranslate$suppressCustomItemTooltip = autotranslate$isPlayerCustomItem(stack);
+        }
+        original.call(font, lines, image, x, y, style);
     }
 
     @WrapMethod(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;)V")
