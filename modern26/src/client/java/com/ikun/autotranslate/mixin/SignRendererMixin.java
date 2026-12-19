@@ -55,6 +55,9 @@ public abstract class SignRendererMixin {
                     });
             for (FormattedCharSequence line : lines) {
                 if (line != null) {
+                    if (ClientTranslationRuntime.shouldIgnoreSigns()) {
+                        TextTranslation.rememberIgnoredSignSequence(line);
+                    }
                     ClientTranslationRuntime.rememberSignLine(TextTranslation.plainText(line));
                 }
             }

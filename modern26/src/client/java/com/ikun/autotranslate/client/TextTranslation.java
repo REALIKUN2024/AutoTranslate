@@ -7,7 +7,10 @@ import net.minecraft.network.chat.FontDescription;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Converts Minecraft's text representations to/from translated text.
@@ -18,7 +21,30 @@ import java.util.Map;
  * an explicit limitation for mixed-style chat lines and click/hover data.</p>
  */
 public final class TextTranslation {
+    private static final Set<FormattedCharSequence> IGNORED_SIGN_SEQUENCES =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+
     private TextTranslation() {
+    }
+
+    public static void rememberIgnoredSignSequence(FormattedCharSequence source) {
+        if (source != null) {
+            synchronized (IGNORED_SIGN_SEQUENCES) {
+                IGNORED_SIGN_SEQUENCES.add(source);
+            }
+        }
+    }
+
+    public static void clearIgnoredSignSequences() {
+        synchronized (IGNORED_SIGN_SEQUENCES) {
+            IGNORED_SIGN_SEQUENCES.clear();
+        }
+    }
+
+    private static boolean isIgnoredSignSequence(FormattedCharSequence source) {
+        synchronized (IGNORED_SIGN_SEQUENCES) {
+            return IGNORED_SIGN_SEQUENCES.contains(source);
+        }
     }
 
     public static String plain(String source) {
@@ -43,6 +69,9 @@ public final class TextTranslation {
     public static FormattedCharSequence sequence(FormattedCharSequence source) {
         if (source == null) {
             return null;
+        }
+        if (isIgnoredSignSequence(source)) {
+            return source;
         }
 
         Collector collector = new Collector();

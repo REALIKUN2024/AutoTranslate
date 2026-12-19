@@ -98,6 +98,7 @@ public final class ClientTranslationRuntime {
 
     private static void applyRuntimeState(PrototypeConfig current) {
         stateGeneration++;
+        TextTranslation.clearIgnoredSignSequences();
         String sensitive = resolveApiKey(current);
         setSensitiveText(sensitive);
         setHideSensitive(false);
@@ -271,6 +272,7 @@ public final class ClientTranslationRuntime {
         current.save();
         restoreCustomItemNames();
         stateGeneration++;
+        TextTranslation.clearIgnoredSignSequences();
         LOGGER.info("Translation cache cleared from Config screen ({} entries)", removed);
         return removed;
     }
