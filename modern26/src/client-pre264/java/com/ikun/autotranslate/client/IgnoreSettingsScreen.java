@@ -21,16 +21,16 @@ public final class IgnoreSettingsScreen extends Screen {
     private static final int ROW_HEIGHT = 26;
     private static final int[] IDS = {1, 2, 3, 4, 5, 6, 7, 8, 12, 13};
     private static final String[] LABELS = {
-            "指令文本（输入 / 补全 / 用法提示）",
-            "玩家名字（列表、聊天发送者、句子中的名字）",
-            "告示牌内容（编辑、阅读、世界内文字）",
-            "书籍内容（书与笔、成书、预览）",
+            "指令文本",
+            "玩家名字",
+            "告示牌内容",
+            "书籍内容",
             "玩家聊天消息",
-            "所有文本输入框（聊天、搜索、命名等）",
+            "所有文本输入框",
             "玩家自定义物品名 / Lore",
             "命令执行反馈与自然语言错误说明",
-            "物品提示框（Tooltip）",
-            "其他聊天文本（非玩家消息）"
+            "物品提示框",
+            "其他聊天文本"
     };
 
     private final Screen parent;
@@ -73,6 +73,10 @@ public final class IgnoreSettingsScreen extends Screen {
     private void toggle(int id) {
         PrototypeConfig config = ClientTranslationRuntime.getConfig();
         set(config, id, !get(config, id));
+        if (id == 2) {
+            // Player-name mode changes the meaning of cached translations.
+            ClientTranslationRuntime.clearCache();
+        }
         try {
             ClientTranslationRuntime.applyConfig(config);
             this.status = "";
@@ -145,8 +149,8 @@ public final class IgnoreSettingsScreen extends Screen {
             int y = this.getContentY() + 6;
             graphics.text(IgnoreSettingsScreen.this.font, this.id + ". " + labelFor(this.id),
                     x, y, COLOR_TEXT, false);
-            graphics.text(IgnoreSettingsScreen.this.font, ignored ? "忽略：开" : "翻译：开",
-                    this.getContentRight() - 64, y, ignored ? COLOR_TEXT : COLOR_ON, false);
+            graphics.text(IgnoreSettingsScreen.this.font, ignored ? "翻译：关" : "翻译：开",
+                    this.getContentRight() - 64, y, ignored ? COLOR_HINT : COLOR_ON, false);
         }
 
         @Override
@@ -166,7 +170,7 @@ public final class IgnoreSettingsScreen extends Screen {
         TranslationGuard.enter();
         try {
             graphics.centeredText(this.font, this.title, this.width / 2, 12, COLOR_TEXT);
-            graphics.text(this.font, "点击条目切换；开启 = 忽略（保留原文），关闭 = 正常翻译。", this.left, 28,
+            graphics.text(this.font, "点击条目切换；翻译：开 = 正常翻译，翻译：关 = 保持原文。", this.left, 28,
                     COLOR_HINT, false);
             if (!this.status.isEmpty()) {
                 graphics.text(this.font, this.status, this.left, 42, COLOR_ERROR, false);

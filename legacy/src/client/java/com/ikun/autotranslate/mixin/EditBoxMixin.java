@@ -34,31 +34,41 @@ public abstract class EditBoxMixin {
      */
     @WrapMethod(method = "setHighlightPos(I)V")
     private void autotranslate$suppressDuringHighlightLayout(int position, Operation<Void> original) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
         try {
             original.call(position);
         } finally {
-            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+            TranslationGuard.exit();
+        }
+    }
+
+    @WrapMethod(method = "setCursorPosition(I)V")
+    private void autotranslate$suppressDuringCursorLayout(int position, Operation<Void> original) {
+        TranslationGuard.enter();
+        try {
+            original.call(position);
+        } finally {
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "onClick(DD)V")
     private void autotranslate$suppressDuringClickLayout(double mouseX, double mouseY, Operation<Void> original) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
         try {
             original.call(mouseX, mouseY);
         } finally {
-            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "getScreenX(I)I")
     private int autotranslate$suppressDuringScreenX(int position, Operation<Integer> original) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
         try {
             return original.call(position);
         } finally {
-            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+            TranslationGuard.exit();
         }
     }
 }

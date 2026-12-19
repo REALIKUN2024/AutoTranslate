@@ -8,7 +8,7 @@ modId="autotranslate"
 version="${version}"
 displayName="Auto Translate"
 displayURL="https://github.com/REALIKUN2024/AutoTranslate"
-logoFile="assets/autotranslate/icon.png"
+iconFile="assets/autotranslate/icon.png"
 authors="REALIKUN2024"
 description='''
 Automatic translation for non-Chinese Minecraft text. NeoForge build for Minecraft 26.x.

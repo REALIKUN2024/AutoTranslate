@@ -104,4 +104,10 @@ subprojects {
         archiveVersion.set(modVersion)
         archiveClassifier.set("$mcVersion-$loader")
     }
+
+    tasks.withType<JavaExec>().configureEach {
+        if (name == "runClient") {
+            args("--username", "Dev")
+        }
+    }
 }

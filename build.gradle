@@ -77,7 +77,6 @@ dependencies {
     // English UI/chat test mod for the dev client. deobf remaps its production
     // (SRG) references to the official-mapped development runtime.
     compileOnly fg.deobf('testmods:custom_waypoints:1.0.6')
-    runtimeOnly fg.deobf('testmods:custom_waypoints:1.0.6')
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'

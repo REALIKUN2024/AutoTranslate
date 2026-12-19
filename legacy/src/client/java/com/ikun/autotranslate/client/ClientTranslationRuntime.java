@@ -391,11 +391,7 @@ public final class ClientTranslationRuntime {
             return false;
         }
         String candidate = source.trim();
-        if (candidate.isEmpty()) {
-            return false;
-        }
-        String sensitive = sensitiveText;
-        return sensitive != null && sensitive.contains(candidate);
+        return matchesSensitiveKey(candidate);
     }
 
     public static String protectSensitive(String source) {
@@ -403,14 +399,26 @@ public final class ClientTranslationRuntime {
             return source;
         }
         String candidate = source.trim();
-        if (candidate.isEmpty()) {
-            return source;
-        }
-        String sensitive = sensitiveText;
-        if (sensitive == null || !sensitive.contains(candidate)) {
+        if (!matchesSensitiveKey(candidate)) {
             return source;
         }
         return hideSensitive ? "*".repeat(source.length()) : source;
+    }
+
+    private static boolean matchesSensitiveKey(String candidate) {
+        String sensitive = sensitiveText;
+        if (sensitive == null || candidate.isEmpty()) {
+            return false;
+        }
+        if (!candidate.startsWith("sk-") || candidate.length() < 6) {
+            return false;
+        }
+        for (int i = 0; i + 6 <= candidate.length(); i++) {
+            if (sensitive.contains(candidate.substring(i, i + 6))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

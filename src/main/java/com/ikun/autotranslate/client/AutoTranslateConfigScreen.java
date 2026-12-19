@@ -33,8 +33,8 @@ public final class AutoTranslateConfigScreen extends Screen {
     private static final int COLOR_SUCCESS = 0x55FF55;
     private static final int COLOR_ERROR = 0xFF5555;
     private static final int FIELD_HEIGHT = 20;
-    private static final int ROW_STEP = 38;
-    private static final int STATUS_Y = 174;
+    private static final int ROW_STEP = 31;
+    private static final int STATUS_Y = 150;
     private static final String TEST_SOURCE = "Singleplayer";
 
     private final Screen parent;
@@ -79,7 +79,7 @@ public final class AutoTranslateConfigScreen extends Screen {
 
         this.contentWidth = Math.min(300, this.width - 24);
         this.contentLeft = (this.width - this.contentWidth) / 2;
-        this.apiKeyLabelY = 36;
+        this.apiKeyLabelY = 28;
         this.endpointLabelY = this.apiKeyLabelY + ROW_STEP;
         this.modelLabelY = this.apiKeyLabelY + ROW_STEP * 2;
         this.bottomButtonsY = this.height - 28;
@@ -123,7 +123,7 @@ public final class AutoTranslateConfigScreen extends Screen {
         this.modelBox.setResponder(value -> this.onFieldEdited());
         this.addRenderableWidget(this.modelBox);
 
-        this.concurrencyBox = new EditBox(this.font, this.contentLeft, 209, 52, FIELD_HEIGHT,
+        this.concurrencyBox = new EditBox(this.font, this.contentLeft, 172, 52, FIELD_HEIGHT,
                 Component.literal("并发请求数"));
         this.concurrencyBox.setMaxLength(2);
         this.concurrencyBox.setValue(Integer.toString(this.draft.maxConcurrentRequests));
@@ -137,7 +137,7 @@ public final class AutoTranslateConfigScreen extends Screen {
         });
         this.addRenderableWidget(this.concurrencyBox);
 
-        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 8;
+        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 4;
         int halfWidth = (this.contentWidth - 8) / 2;
         this.enabledButton = Button.builder(enabledLabel(), button -> {
             this.draft.enabled = !this.draft.enabled;
@@ -166,10 +166,10 @@ public final class AutoTranslateConfigScreen extends Screen {
 
         int manageWidth = (this.contentWidth - bottomGap) / 2;
         this.openCacheButton = Button.builder(Component.literal("管理缓存条目"), button -> this.saveAndOpenCache())
-                .bounds(this.contentLeft, 238, manageWidth, FIELD_HEIGHT).build();
+                .bounds(this.contentLeft, 197, manageWidth, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openCacheButton);
         this.openIgnoreButton = Button.builder(Component.literal("忽略项设置"), button -> this.saveAndOpenIgnore())
-                .bounds(this.contentLeft + manageWidth + bottomGap, 238,
+                .bounds(this.contentLeft + manageWidth + bottomGap, 197,
                         this.contentWidth - manageWidth - bottomGap, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openIgnoreButton);
 
@@ -441,13 +441,13 @@ public final class AutoTranslateConfigScreen extends Screen {
         TranslationGuard.enter();
         try {
             this.renderBackground(graphics);
-            graphics.drawCenteredString(this.font, this.title, this.width / 2, 14, COLOR_TEXT);
-            graphics.fill(this.contentLeft, 29, this.contentLeft + this.contentWidth, 30, 0x60FFFFFF);
+            graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
+            graphics.fill(this.contentLeft, 21, this.contentLeft + this.contentWidth, 22, 0x60FFFFFF);
 
             graphics.drawString(this.font, "API Key", this.contentLeft, this.apiKeyLabelY, COLOR_LABEL, false);
             graphics.drawString(this.font, "API 地址", this.contentLeft, this.endpointLabelY, COLOR_LABEL, false);
             graphics.drawString(this.font, "模型", this.contentLeft, this.modelLabelY, COLOR_LABEL, false);
-            graphics.drawString(this.font, "并发请求数（1–24）", this.contentLeft, 197, COLOR_LABEL, false);
+            graphics.drawString(this.font, "并发请求数（1–24）", this.contentLeft, 160, COLOR_LABEL, false);
 
             if (this.statusText != null && !this.statusText.isEmpty()) {
                 graphics.drawWordWrap(this.font, Component.literal(this.statusText),

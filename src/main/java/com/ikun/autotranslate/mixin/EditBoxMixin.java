@@ -36,31 +36,41 @@ public abstract class EditBoxMixin {
      */
     @Inject(method = "setHighlightPos(I)V", at = @At("HEAD"))
     private void autotranslate$suppressBeforeHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
     }
 
     @Inject(method = "setHighlightPos(I)V", at = @At("RETURN"))
     private void autotranslate$suppressAfterHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.exit();
+    }
+
+    @Inject(method = "setCursorPosition(I)V", at = @At("HEAD"))
+    private void autotranslate$suppressBeforeCursorLayout(int position, CallbackInfo ci) {
+        TranslationGuard.enter();
+    }
+
+    @Inject(method = "setCursorPosition(I)V", at = @At("RETURN"))
+    private void autotranslate$suppressAfterCursorLayout(int position, CallbackInfo ci) {
+        TranslationGuard.exit();
     }
 
     @Inject(method = "onClick(DD)V", at = @At("HEAD"))
     private void autotranslate$suppressBeforeClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
     }
 
     @Inject(method = "onClick(DD)V", at = @At("RETURN"))
     private void autotranslate$suppressAfterClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
-        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.exit();
     }
 
     @Inject(method = "getScreenX(I)I", at = @At("HEAD"))
     private void autotranslate$suppressBeforeScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.enter();
     }
 
     @Inject(method = "getScreenX(I)I", at = @At("RETURN"))
     private void autotranslate$suppressAfterScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        TranslationGuard.exit();
     }
 }

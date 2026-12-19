@@ -12,7 +12,8 @@
     "CustomWaypointsTextFieldMixin",
     "EditBoxMixin",
     "FontMixin",
-    "SignRendererMixin"
+    "SignRendererMixin",
+    "TitleScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
