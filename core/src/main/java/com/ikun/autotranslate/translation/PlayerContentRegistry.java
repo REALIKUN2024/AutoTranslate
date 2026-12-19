@@ -11,8 +11,12 @@ import java.util.Set;
  * translation cache.
  */
 public final class PlayerContentRegistry {
-    /** Private-use marker added only to tooltip lines authored through an anvil. */
-    public static final String CUSTOM_ITEM_MARKER = "\uE000";
+    /**
+     * Zero-width formatting-code marker added only to tooltip lines authored
+     * through an anvil. It is stripped by TextTranslation; even on a path that
+     * measures the raw string first, §r does not add visible width.
+     */
+    public static final String CUSTOM_ITEM_MARKER = "§r";
     private static final Object LOCK = new Object();
     private static final Set<String> PLAYER_TEXTS = boundedLru(4000);
     private static final Set<String> OUTGOING_TEXTS = boundedLru(256);

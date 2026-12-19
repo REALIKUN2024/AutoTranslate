@@ -1,0 +1,34 @@
+package com.ikun.autotranslate.mixin;
+
+import com.ikun.autotranslate.client.ClientTranslationRuntime;
+import com.ikun.autotranslate.client.TranslationGuard;
+import com.ikun.autotranslate.translation.PlayerContentRegistry;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+/** Keeps the selected-item HUD name verbatim when it is a player-anvil custom name. */
+@Mixin(targets = "net.minecraft.client.gui.Hud")
+public abstract class HudMixin {
+    @Shadow
+    private ItemStack lastToolHighlight;
+
+    @WrapMethod(method = "extractSelectedItemName")
+    private void autotranslate$suppressCustomItemName(GuiGraphicsExtractor graphics, Operation<Void> original) {
+        ItemStack stack = this.lastToolHighlight;
+        boolean suppress = false;
+        if (stack != null && ClientTranslationRuntime.shouldIgnoreCustomItemText()) {
+            net.minecraft.network.chat.Component custom = stack.getCustomName();
+            suppress = custom != null && PlayerContentRegistry.isCustomItemText(custom.getString());
+        }
+        TranslationGuard.enterIf(suppress);
+        try {
+            original.call(graphics);
+        } finally {
+            TranslationGuard.exitIf(suppress);
+        }
+    }
+}

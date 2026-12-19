@@ -53,7 +53,11 @@ public final class FabricModernClientSetup {
                 ClientTranslationRuntime.rememberTooltipText(line.getString());
                 if (ClientTranslationRuntime.shouldIgnoreCustomItemText()
                         && PlayerContentRegistry.isCustomItemText(line.getString())) {
-                    lines.set(i, Component.literal(PlayerContentRegistry.CUSTOM_ITEM_MARKER).append(line));
+                    try {
+                        lines.set(i, Component.literal(PlayerContentRegistry.CUSTOM_ITEM_MARKER).append(line));
+                    } catch (Throwable throwable) {
+                        LOGGER.warn("Could not mark custom item tooltip line: {}", throwable.toString());
+                    }
                 }
             }
         });
