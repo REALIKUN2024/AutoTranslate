@@ -4,5 +4,6 @@ run/
 .research/
 .runtime-test/
 logs/
+dist/
 *.log
 *.tmp

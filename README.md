@@ -160,7 +160,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 产物位置：
 
-- Forge 1.20.1：`build/libs/autotranslate-forge-0.2.0.jar`
+- Forge 1.20.1：`build/libs/autotranslate-0.2.0-1.20.1-forge.jar`
 - Fabric/NeoForge：`legacy/versions/<目标>/build/libs/` 与 `modern26/versions/<目标>/build/libs/`
 
 ## 项目结构

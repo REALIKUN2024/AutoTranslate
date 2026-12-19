@@ -37,6 +37,10 @@ base {
     archivesName = project.property('mod_archives_base_name')
 }
 
+jar {
+    archiveFileName = "autotranslate-${project.version}-${project.property('minecraft_version')}-forge.jar"
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
