@@ -11,11 +11,8 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,16 +47,6 @@ public final class FabricModernClientSetup {
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             for (Component line : lines) {
                 ClientTranslationRuntime.rememberTooltipText(line.getString());
-            }
-            Component custom = stack.getCustomName();
-            if (custom != null) {
-                ClientTranslationRuntime.rememberCustomItemText(custom.getString());
-            }
-            ItemLore lore = stack.get(DataComponents.LORE);
-            if (lore != null) {
-                for (Component line : lore.lines()) {
-                    ClientTranslationRuntime.rememberCustomItemText(line.getString());
-                }
             }
         });
 
