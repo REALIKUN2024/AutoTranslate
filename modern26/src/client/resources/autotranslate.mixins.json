@@ -11,6 +11,7 @@
     "CommandSuggestionsMixin",
     "EditBoxMixin",
     "FontMixin",
+    "GuiGraphicsTooltipMixin",
     "HudMixin",
     "MultiLineEditBoxMixin",
     "SignRendererMixin",
