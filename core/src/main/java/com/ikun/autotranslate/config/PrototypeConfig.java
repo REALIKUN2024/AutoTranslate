@@ -21,14 +21,19 @@ public final class PrototypeConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static final String PROVIDER_DEEPSEEK = "deepseek";
     public static final String PROVIDER_OFFLINE = "offline";
+    public static final int MIN_CONCURRENT_REQUESTS = 1;
+    public static final int MAX_CONCURRENT_REQUESTS = 24;
+    public static final int DEFAULT_CONCURRENT_REQUESTS = 5;
 
     public boolean enabled = true;
     /** "deepseek" uses the configured chat endpoint; "offline" is the bundled demo dictionary. */
     public String provider = PROVIDER_DEEPSEEK;
     public int maxSourceLength = 1000;
+    public int maxConcurrentRequests = DEFAULT_CONCURRENT_REQUESTS;
     /** Diagnostic only: log each new candidate string once. Off by default because chat is private. */
     public boolean debugLogMisses = false;
     public DeepSeekSettings deepseek = new DeepSeekSettings();
+    public IgnoreSettings ignore = new IgnoreSettings();
 
     public static PrototypeConfig loadOrCreate(Path file) throws IOException {
         if (!Files.exists(file)) {
@@ -88,10 +93,45 @@ public final class PrototypeConfig {
         if (maxSourceLength < 16) {
             maxSourceLength = 16;
         }
+        if (maxConcurrentRequests < MIN_CONCURRENT_REQUESTS) {
+            maxConcurrentRequests = MIN_CONCURRENT_REQUESTS;
+        } else if (maxConcurrentRequests > MAX_CONCURRENT_REQUESTS) {
+            maxConcurrentRequests = MAX_CONCURRENT_REQUESTS;
+        }
         if (deepseek == null) {
             deepseek = new DeepSeekSettings();
         }
         deepseek.normalize();
+        if (ignore == null) {
+            ignore = new IgnoreSettings();
+        }
+    }
+
+    /**
+     * User-configurable ignore switches. The field defaults are also the
+     * defaults for older config files that do not contain this section.
+     */
+    public static final class IgnoreSettings {
+        /** 1: command input, autocomplete candidates and usage hints. */
+        public boolean commandText = true;
+        /** 2: player names, including names inside ordinary sentences. */
+        public boolean playerNames = true;
+        /** 3: sign editing, sign reading and in-world sign text. */
+        public boolean signText = true;
+        /** 4: book and quill editing, written books and hover previews. */
+        public boolean bookText = true;
+        /** 5: chat messages sent by players. */
+        public boolean playerChat = false;
+        /** 6: all ordinary EditBox contents. */
+        public boolean textInputs = true;
+        /** 7: player-customised item names and lore. */
+        public boolean customItemText = true;
+        /** 8: command feedback and natural-language command errors. */
+        public boolean commandFeedback = false;
+        /** 12: all item tooltip text. */
+        public boolean itemTooltips = false;
+        /** 13: chat lines other than player messages. */
+        public boolean otherChat = false;
     }
 
     public static final class DeepSeekSettings {

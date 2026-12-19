@@ -25,9 +25,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Remembers every wrapped line of player-authored/command-context chat messages
- * so the font layer keeps those lines verbatim. Natural-language command error
- * headers remain translatable.
+ * Classifies chat lines as player chat, other chat, or the always-ignored
+ * command-context line. The actual ignore decision is made by the runtime from
+ * the user's ignore settings. Wrapped lines inherit their message's class.
  */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
@@ -51,23 +51,35 @@ public abstract class ChatComponentMixin {
 
     @Unique
     private Set<GuiMessage.Line> autotranslate$linesBeforeAdd;
+    @Unique
+    private boolean autotranslate$pendingPlayer;
+    @Unique
+    private boolean autotranslate$pendingCommand;
+    @Unique
+    private boolean autotranslate$pendingOther;
 
     @Inject(
             method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
             at = @At("HEAD"))
     private void autotranslate$beforeAdd(Component content, MessageSignature signature, GuiMessageSource source,
                                          GuiMessageTag tag, CallbackInfo ci) {
-        this.autotranslate$linesBeforeAdd = null;
         String plainText = content.getString();
         boolean playerAuthored = ClientTranslationRuntime.isPlayerAuthored(plainText);
         boolean commandRelated = !playerAuthored && ClientTranslationRuntime.isCommandContextMessage(content);
-        if (!playerAuthored && !commandRelated) {
-            return;
-        }
-        if (commandRelated) {
+        boolean other = !playerAuthored && !commandRelated;
+        this.autotranslate$pendingPlayer = playerAuthored;
+        this.autotranslate$pendingCommand = commandRelated;
+        this.autotranslate$pendingOther = other;
+        this.autotranslate$linesBeforeAdd = null;
+
+        if (playerAuthored) {
+            ClientTranslationRuntime.rememberPlayerMessage(plainText);
+        } else if (commandRelated) {
             // Register before addMessage() wraps/splits the component, so the
             // first wrap does not translate command syntax either.
             ClientTranslationRuntime.rememberCommandMessage(plainText);
+        } else {
+            ClientTranslationRuntime.rememberOtherChatMessage(plainText);
         }
         Set<GuiMessage.Line> previous = Collections.newSetFromMap(new IdentityHashMap<>());
         previous.addAll(this.trimmedMessages);
@@ -81,29 +93,55 @@ public abstract class ChatComponentMixin {
                                         GuiMessageTag tag, CallbackInfo ci) {
         Set<GuiMessage.Line> previous = this.autotranslate$linesBeforeAdd;
         this.autotranslate$linesBeforeAdd = null;
+        boolean player = this.autotranslate$pendingPlayer;
+        boolean command = this.autotranslate$pendingCommand;
+        boolean other = this.autotranslate$pendingOther;
+        this.autotranslate$pendingPlayer = false;
+        this.autotranslate$pendingCommand = false;
+        this.autotranslate$pendingOther = false;
         if (previous == null) {
             return;
         }
         for (GuiMessage.Line line : this.trimmedMessages) {
-            if (!previous.contains(line)) {
-                ClientTranslationRuntime.rememberPlayerLine(TextTranslation.plainText(line.content()));
+            if (previous.contains(line)) {
+                continue;
+            }
+            String lineText = TextTranslation.plainText(line.content());
+            if (command) {
+                ClientTranslationRuntime.rememberCommandLine(lineText);
+            } else if (player) {
+                ClientTranslationRuntime.rememberPlayerLine(lineText);
+            } else if (other) {
+                ClientTranslationRuntime.rememberOtherChatLine(lineText);
             }
         }
     }
 
     @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
-    private void autotranslate$rememberRefreshedPlayerLines(CallbackInfo ci) {
+    private void autotranslate$rememberRefreshedLines(CallbackInfo ci) {
         if (this.allMessages.isEmpty()) {
             return;
         }
         int maxWidth = Mth.floor(this.getWidth() / this.getScale());
         for (GuiMessage message : this.allMessages) {
-            if (!ClientTranslationRuntime.isPlayerAuthored(message.content().getString())) {
-                continue;
+            String plainText = message.content().getString();
+            boolean player = ClientTranslationRuntime.isPlayerAuthored(plainText);
+            boolean command = !player && ClientTranslationRuntime.isCommandContextMessage(message.content());
+            if (player) {
+                ClientTranslationRuntime.rememberPlayerMessage(plainText);
+            } else if (!command) {
+                ClientTranslationRuntime.rememberOtherChatMessage(plainText);
             }
             List<FormattedCharSequence> lines = message.splitLines(this.minecraft.font, maxWidth);
             for (FormattedCharSequence line : lines) {
-                ClientTranslationRuntime.rememberPlayerLine(TextTranslation.plainText(line));
+                String lineText = TextTranslation.plainText(line);
+                if (command) {
+                    ClientTranslationRuntime.rememberCommandLine(lineText);
+                } else if (player) {
+                    ClientTranslationRuntime.rememberPlayerLine(lineText);
+                } else {
+                    ClientTranslationRuntime.rememberOtherChatLine(lineText);
+                }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.ikun.autotranslate.mixin;
 
 import com.ikun.autotranslate.client.TranslationGuard;
+import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,11 +18,11 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class EditBoxMixin {
     @WrapMethod(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
     private void autotranslate$suppressDuringRender(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         try {
             original.call(graphics);
         } finally {
-            TranslationGuard.exit();
+            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         }
     }
 
@@ -33,32 +34,32 @@ public abstract class EditBoxMixin {
      */
     @WrapMethod(method = "setHighlightPos(I)V")
     private void autotranslate$suppressDuringHighlightLayout(int position, Operation<Void> original) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         try {
             original.call(position);
         } finally {
-            TranslationGuard.exit();
+            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         }
     }
 
     @WrapMethod(method = "onClick(Lnet/minecraft/client/input/MouseButtonEvent;Z)V")
     private void autotranslate$suppressDuringClickLayout(MouseButtonEvent event, boolean doubleClick,
                                                          Operation<Void> original) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         try {
             original.call(event, doubleClick);
         } finally {
-            TranslationGuard.exit();
+            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         }
     }
 
     @WrapMethod(method = "getScreenX(I)I")
     private int autotranslate$suppressDuringScreenX(int position, Operation<Integer> original) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         try {
             return original.call(position);
         } finally {
-            TranslationGuard.exit();
+            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
         }
     }
 }

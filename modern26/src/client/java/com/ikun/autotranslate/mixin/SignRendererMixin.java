@@ -37,7 +37,7 @@ public abstract class SignRendererMixin {
             at = @At("HEAD"))
     private void autotranslate$beforeSubmitSignText(SignRenderState state, PoseStack poseStack,
                                                      SubmitNodeCollector collector, SignText signText, CallbackInfo ci) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreSigns());
         try {
             FormattedCharSequence[] lines = signText.getRenderMessages(state.isTextFilteringEnabled,
                     (Component input) -> {
@@ -50,7 +50,7 @@ public abstract class SignRendererMixin {
                 }
             }
         } catch (RuntimeException | Error exception) {
-            TranslationGuard.exit();
+            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreSigns());
             throw exception;
         }
     }
@@ -60,6 +60,6 @@ public abstract class SignRendererMixin {
             at = @At("RETURN"))
     private void autotranslate$afterSubmitSignText(SignRenderState state, PoseStack poseStack,
                                                     SubmitNodeCollector collector, SignText signText, CallbackInfo ci) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreSigns());
     }
 }

@@ -30,7 +30,13 @@ public final class FabricClientSetup {
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
                 ClientTranslationRuntime.rememberPlayerMessage(message.getString()));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                ClientTranslationRuntime.rememberOtherChatMessage(message.getString());
+            }
+        });
         ClientSendMessageEvents.CHAT.register(ClientTranslationRuntime::rememberOutgoingMessage);
+        ClientSendMessageEvents.COMMAND.register(ClientTranslationRuntime::rememberOutgoingCommand);
 
         configKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.autotranslate.config",

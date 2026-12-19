@@ -1,6 +1,7 @@
 package com.ikun.autotranslate.mixin;
 
 import com.ikun.autotranslate.client.TranslationGuard;
+import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,13 +19,13 @@ public abstract class EditBoxMixin {
     @Inject(method = "renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("HEAD"))
     private void autotranslate$suppressBeforeRender(GuiGraphics graphics, int mouseX, int mouseY,
                                                     float partialTick, CallbackInfo ci) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("RETURN"))
     private void autotranslate$suppressAfterRender(GuiGraphics graphics, int mouseX, int mouseY,
                                                    float partialTick, CallbackInfo ci) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     /**
@@ -35,31 +36,31 @@ public abstract class EditBoxMixin {
      */
     @Inject(method = "setHighlightPos(I)V", at = @At("HEAD"))
     private void autotranslate$suppressBeforeHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "setHighlightPos(I)V", at = @At("RETURN"))
     private void autotranslate$suppressAfterHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "onClick(DD)V", at = @At("HEAD"))
     private void autotranslate$suppressBeforeClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "onClick(DD)V", at = @At("RETURN"))
     private void autotranslate$suppressAfterClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "getScreenX(I)I", at = @At("HEAD"))
     private void autotranslate$suppressBeforeScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 
     @Inject(method = "getScreenX(I)I", at = @At("RETURN"))
     private void autotranslate$suppressAfterScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
     }
 }

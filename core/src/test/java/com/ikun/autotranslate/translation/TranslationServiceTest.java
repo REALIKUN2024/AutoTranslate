@@ -255,6 +255,57 @@ class TranslationServiceTest {
     }
 
     @Test
+    void configuredConcurrencyRunsMultipleProviderCallsInParallel() throws Exception {
+        CountDownLatch started = new CountDownLatch(3);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger active = new AtomicInteger();
+        AtomicInteger maxActive = new AtomicInteger();
+        TranslationProvider provider = source -> {
+            int now = active.incrementAndGet();
+            maxActive.accumulateAndGet(now, Math::max);
+            started.countDown();
+            try {
+                release.await(2, TimeUnit.SECONDS);
+            } finally {
+                active.decrementAndGet();
+            }
+            return "译文 " + source;
+        };
+        try (TranslationService service = new TranslationService(provider, cache(), 1000, false, 3, false)) {
+            service.translate("Task one");
+            service.translate("Task two");
+            service.translate("Task three");
+            assertTrue(started.await(2, TimeUnit.SECONDS), "three workers should start three calls in parallel");
+            assertEquals(3, maxActive.get());
+            release.countDown();
+            await(() -> service.peekTranslation("Task one") != null
+                    && service.peekTranslation("Task two") != null
+                    && service.peekTranslation("Task three") != null);
+        }
+    }
+
+    @Test
+    void disabledCacheEntryReturnsSourceWithoutCallingProvider() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        FileTranslationCache cache = cache();
+        cache.put("Options...", "选项...");
+        cache.setEnabled("Options...", false);
+        try (TranslationService service = new TranslationService(source -> {
+            calls.incrementAndGet();
+            return "不应调用";
+        }, cache, 1000)) {
+            for (int i = 0; i < 30; i++) {
+                assertEquals("Options...", service.translate("Options..."));
+            }
+            Thread.sleep(80);
+            assertEquals(0, calls.get());
+            assertEquals("选项...", cache.get("Options..."));
+            cache.setEnabled("Options...", true);
+            assertEquals("选项...", service.translate("Options..."));
+        }
+    }
+
+    @Test
     void clearingCacheAlsoClearsFailureCooldown() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         TranslationProvider provider = source -> {

@@ -5,6 +5,7 @@ import com.ikun.autotranslate.translation.FileTranslationCache;
 import com.ikun.autotranslate.translation.OfflineDictionaryProvider;
 import com.ikun.autotranslate.translation.OpenAiCompatibleProvider;
 import com.ikun.autotranslate.translation.PlayerContentRegistry;
+import com.ikun.autotranslate.translation.PlayerNameRegistry;
 import com.ikun.autotranslate.translation.CommandContextPolicy;
 import com.ikun.autotranslate.translation.TranslationProvider;
 import com.ikun.autotranslate.translation.TranslationService;
@@ -105,7 +106,8 @@ public final class ClientTranslationRuntime {
         if (provider == null) {
             return;
         }
-        service = new TranslationService(provider, cache, current.maxSourceLength, current.debugLogMisses);
+        service = new TranslationService(provider, cache, current.maxSourceLength, current.debugLogMisses,
+                current.maxConcurrentRequests, current.ignore.playerNames);
         LOGGER.info("Auto translation active: provider={}, model={}, endpoint={}, cachedEntries={}, cacheFile={}",
                 current.provider, current.deepseek.model, current.deepseek.endpoint, cache.size(), cache.file());
     }
@@ -205,6 +207,20 @@ public final class ClientTranslationRuntime {
         return current == null ? 0 : current.size();
     }
 
+    public static List<FileTranslationCache.CacheEntry> cacheEntries() {
+        FileTranslationCache current = cache;
+        return current == null ? List.of() : current.snapshot();
+    }
+
+    public static boolean setCacheEntryEnabled(String source, boolean enabled) {
+        FileTranslationCache current = cache;
+        if (current == null || !current.setEnabled(source, enabled)) {
+            return false;
+        }
+        current.save();
+        return true;
+    }
+
     /**
      * Clears both the in-memory and on-disk translation memory immediately.
      * In-flight provider responses from the previous cache generation are
@@ -227,6 +243,7 @@ public final class ClientTranslationRuntime {
     }
 
     public static void rememberPlayerMessage(String plainText) {
+        PlayerNameRegistry.rememberFromChatLine(plainText);
         PlayerContentRegistry.rememberPlayerMessage(plainText);
     }
 
@@ -235,15 +252,52 @@ public final class ClientTranslationRuntime {
     }
 
     public static void rememberCommandMessage(String plainText) {
-        PlayerContentRegistry.rememberPlayerMessage(plainText);
+        PlayerContentRegistry.rememberCommandMessage(plainText);
+    }
+
+    public static void rememberCommandLine(String plainText) {
+        PlayerContentRegistry.rememberCommandLine(plainText);
+    }
+
+    public static void rememberOtherChatMessage(String plainText) {
+        PlayerContentRegistry.rememberOtherChatMessage(plainText);
+        if (System.currentTimeMillis() - lastOutgoingCommandAtMs <= 6000L) {
+            PlayerContentRegistry.rememberCommandFeedback(plainText);
+        }
+    }
+
+    public static void rememberOtherChatLine(String plainText) {
+        PlayerContentRegistry.rememberOtherChatLine(plainText);
+        if (System.currentTimeMillis() - lastOutgoingCommandAtMs <= 6000L) {
+            PlayerContentRegistry.rememberCommandFeedback(plainText);
+        }
     }
 
     public static void rememberOutgoingMessage(String plainText) {
+        if (plainText != null && plainText.strip().startsWith("/")) {
+            lastOutgoingCommandAtMs = System.currentTimeMillis();
+        }
         PlayerContentRegistry.rememberOutgoingMessage(plainText);
     }
 
+    public static void rememberCustomItemText(String plainText) {
+        PlayerContentRegistry.rememberCustomItemText(plainText);
+    }
+
+    public static void rememberPlayerName(String name) {
+        PlayerNameRegistry.remember(name);
+    }
+
+    public static void rememberOutgoingCommand(String command) {
+        lastOutgoingCommandAtMs = System.currentTimeMillis();
+    }
+
+    public static void rememberTooltipText(String plainText) {
+        PlayerContentRegistry.rememberTooltipText(plainText);
+    }
+
     public static boolean isPlayerAuthored(String plainText) {
-        return PlayerContentRegistry.isUntranslatable(plainText);
+        return PlayerContentRegistry.isPlayerChat(plainText);
     }
 
     /**
@@ -269,8 +323,49 @@ public final class ClientTranslationRuntime {
         }
     }
 
+    private static volatile long lastOutgoingCommandAtMs;
+
+    public static boolean shouldIgnoreCommandText() {
+        PrototypeConfig c = config;
+        return c == null || c.ignore.commandText;
+    }
+
+    public static boolean shouldIgnoreSigns() {
+        PrototypeConfig c = config;
+        return c == null || c.ignore.signText;
+    }
+
+    public static boolean shouldIgnoreBooks() {
+        PrototypeConfig c = config;
+        return c == null || c.ignore.bookText;
+    }
+
+    public static boolean shouldIgnoreTextInputs() {
+        PrototypeConfig c = config;
+        return c == null || c.ignore.textInputs;
+    }
+
+    private static boolean isExcludedBySettings(String source) {
+        if (PlayerContentRegistry.isCommandContext(source)
+                || source.contains(CommandContextPolicy.HERE_MARKER)) {
+            return true;
+        }
+        PrototypeConfig c = config;
+        if (c == null) {
+            return false;
+        }
+        PrototypeConfig.IgnoreSettings ignore = c.ignore;
+        return (ignore.playerChat && PlayerContentRegistry.isPlayerChat(source))
+                || (ignore.otherChat && PlayerContentRegistry.isOtherChat(source))
+                || (ignore.commandFeedback && PlayerContentRegistry.isCommandFeedback(source))
+                || (ignore.customItemText && PlayerContentRegistry.isCustomItemText(source))
+                || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source));
+    }
+
     public static void clearPlayerContent() {
         PlayerContentRegistry.clear();
+        PlayerNameRegistry.clear();
+        lastOutgoingCommandAtMs = 0L;
     }
 
     /**
@@ -331,7 +426,7 @@ public final class ClientTranslationRuntime {
         }
         TranslationService current = service;
         if (current == null || TranslationGuard.isSuppressed()
-                || PlayerContentRegistry.isUntranslatable(source)) {
+                || isExcludedBySettings(source)) {
             return source;
         }
         return current.translate(source);

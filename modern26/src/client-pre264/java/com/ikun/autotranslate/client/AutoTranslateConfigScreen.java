@@ -31,8 +31,8 @@ public final class AutoTranslateConfigScreen extends Screen {
     private static final int COLOR_SUCCESS = 0xFF55FF55;
     private static final int COLOR_ERROR = 0xFFFF5555;
     private static final int FIELD_HEIGHT = 20;
-    private static final int ROW_STEP = 38;
-    private static final int STATUS_Y = 174;
+    private static final int ROW_STEP = 31;
+    private static final int STATUS_Y = 150;
     private static final String TEST_SOURCE = "Singleplayer";
 
     private final Screen parent;
@@ -41,10 +41,13 @@ public final class AutoTranslateConfigScreen extends Screen {
     private EditBox apiKeyBox;
     private EditBox endpointBox;
     private EditBox modelBox;
+    private EditBox concurrencyBox;
     private Button enabledButton;
     private Button showKeyButton;
     private Button testButton;
     private Button clearCacheButton;
+    private Button openCacheButton;
+    private Button openIgnoreButton;
 
     private boolean showKey;
     private boolean testing;
@@ -74,7 +77,7 @@ public final class AutoTranslateConfigScreen extends Screen {
 
         this.contentWidth = Math.min(300, this.width - 24);
         this.contentLeft = (this.width - this.contentWidth) / 2;
-        this.apiKeyLabelY = 36;
+        this.apiKeyLabelY = 28;
         this.endpointLabelY = this.apiKeyLabelY + ROW_STEP;
         this.modelLabelY = this.apiKeyLabelY + ROW_STEP * 2;
         this.bottomButtonsY = this.height - 28;
@@ -118,7 +121,21 @@ public final class AutoTranslateConfigScreen extends Screen {
         this.modelBox.setResponder(value -> this.onFieldEdited());
         this.addRenderableWidget(this.modelBox);
 
-        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 8;
+        this.concurrencyBox = new EditBox(this.font, this.contentLeft, 172, 52, FIELD_HEIGHT,
+                Component.literal("并发请求数"));
+        this.concurrencyBox.setMaxLength(2);
+        this.concurrencyBox.setValue(Integer.toString(this.draft.maxConcurrentRequests));
+        this.concurrencyBox.setHint(Component.literal("1-24"));
+        this.concurrencyBox.setResponder(value -> {
+            Integer valueInt = this.parseConcurrency();
+            if (valueInt != null) {
+                this.draft.maxConcurrentRequests = valueInt;
+            }
+            this.onFieldEdited();
+        });
+        this.addRenderableWidget(this.concurrencyBox);
+
+        int buttonY = this.modelLabelY + 11 + FIELD_HEIGHT + 4;
         int halfWidth = (this.contentWidth - 8) / 2;
         this.enabledButton = Button.builder(enabledLabel(), button -> {
             this.draft.enabled = !this.draft.enabled;
@@ -144,6 +161,15 @@ public final class AutoTranslateConfigScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("取消"), button -> this.onClose())
                 .bounds(this.contentLeft + (thirdWidth + bottomGap) * 2, this.bottomButtonsY,
                         this.contentWidth - (thirdWidth + bottomGap) * 2, FIELD_HEIGHT).build());
+
+        int manageWidth = (this.contentWidth - bottomGap) / 2;
+        this.openCacheButton = Button.builder(Component.literal("管理缓存条目"), button -> this.saveAndOpenCache())
+                .bounds(this.contentLeft, 197, manageWidth, FIELD_HEIGHT).build();
+        this.addRenderableWidget(this.openCacheButton);
+        this.openIgnoreButton = Button.builder(Component.literal("忽略项设置"), button -> this.saveAndOpenIgnore())
+                .bounds(this.contentLeft + manageWidth + bottomGap, 197,
+                        this.contentWidth - manageWidth - bottomGap, FIELD_HEIGHT).build();
+        this.addRenderableWidget(this.openIgnoreButton);
 
         this.applyTestingState();
     }
@@ -173,6 +199,25 @@ public final class AutoTranslateConfigScreen extends Screen {
         }
         if (this.modelBox != null) {
             this.draft.deepseek.model = this.modelBox.getValue().trim();
+        }
+        if (this.concurrencyBox != null) {
+            Integer value = this.parseConcurrency();
+            if (value != null) {
+                this.draft.maxConcurrentRequests = value;
+            }
+        }
+    }
+
+    private Integer parseConcurrency() {
+        if (this.concurrencyBox == null) {
+            return this.draft.maxConcurrentRequests;
+        }
+        try {
+            int value = Integer.parseInt(this.concurrencyBox.getValue().trim());
+            return value >= PrototypeConfig.MIN_CONCURRENT_REQUESTS
+                    && value <= PrototypeConfig.MAX_CONCURRENT_REQUESTS ? value : null;
+        } catch (NumberFormatException exception) {
+            return null;
         }
     }
 
@@ -303,10 +348,13 @@ public final class AutoTranslateConfigScreen extends Screen {
             this.apiKeyBox.setEditable(editable);
             this.endpointBox.setEditable(editable);
             this.modelBox.setEditable(editable);
+            this.concurrencyBox.setEditable(editable);
             this.enabledButton.active = editable;
             this.showKeyButton.active = editable;
             this.testButton.active = editable;
             this.clearCacheButton.active = editable;
+            this.openCacheButton.active = editable;
+            this.openIgnoreButton.active = editable;
             this.testButton.setMessage(Component.literal(this.testing ? "测试中..." : "测试连接"));
         }
     }
@@ -322,23 +370,54 @@ public final class AutoTranslateConfigScreen extends Screen {
     }
 
     private void saveAndClose() {
-        syncDraftFromFields();
-        this.draft.provider = PrototypeConfig.PROVIDER_DEEPSEEK;
-        try {
-            this.draft.normalize();
-            if (!isValidEndpoint(this.draft.deepseek.endpoint)) {
-                setStatus("保存失败：API 地址格式无效，请填写完整的 http(s) 地址。", COLOR_ERROR);
-                return;
-            }
-            ClientTranslationRuntime.applyConfig(this.draft);
-        } catch (Exception exception) {
-            String message = exception.getMessage();
-            setStatus("保存失败：" + (message == null ? exception.getClass().getSimpleName() : message), COLOR_ERROR);
+        if (!saveDraft()) {
             return;
         }
         if (this.minecraft != null) {
             ScreenCompat.setScreen(this.minecraft, this.parent);
         }
+    }
+
+    private void saveAndOpenCache() {
+        if (!saveDraft()) {
+            return;
+        }
+        if (this.minecraft != null) {
+            ScreenCompat.setScreen(this.minecraft, new CacheEntriesScreen(this.parent));
+        }
+    }
+
+    private void saveAndOpenIgnore() {
+        if (!saveDraft()) {
+            return;
+        }
+        if (this.minecraft != null) {
+            ScreenCompat.setScreen(this.minecraft, new IgnoreSettingsScreen(this.parent));
+        }
+    }
+
+    private boolean saveDraft() {
+        syncDraftFromFields();
+        Integer concurrency = parseConcurrency();
+        if (concurrency == null) {
+            setStatus("保存失败：并发请求数必须是 1–24 的整数。", COLOR_ERROR);
+            return false;
+        }
+        this.draft.maxConcurrentRequests = concurrency;
+        this.draft.provider = PrototypeConfig.PROVIDER_DEEPSEEK;
+        try {
+            this.draft.normalize();
+            if (!isValidEndpoint(this.draft.deepseek.endpoint)) {
+                setStatus("保存失败：API 地址格式无效，请填写完整的 http(s) 地址。", COLOR_ERROR);
+                return false;
+            }
+            ClientTranslationRuntime.applyConfig(this.draft);
+        } catch (Exception exception) {
+            String message = exception.getMessage();
+            setStatus("保存失败：" + (message == null ? exception.getClass().getSimpleName() : message), COLOR_ERROR);
+            return false;
+        }
+        return true;
     }
 
     private static boolean isValidEndpoint(String endpoint) {
@@ -361,8 +440,8 @@ public final class AutoTranslateConfigScreen extends Screen {
         try {
             // The framework calls extractBackground() before this method. Do
             // not render it again here (the second pass blurs our text).
-            graphics.centeredText(this.font, this.title, this.width / 2, 14, COLOR_TEXT);
-            graphics.fill(this.contentLeft, 29, this.contentLeft + this.contentWidth, 30, 0x60FFFFFF);
+            graphics.centeredText(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
+            graphics.fill(this.contentLeft, 21, this.contentLeft + this.contentWidth, 22, 0x60FFFFFF);
 
             graphics.text(this.font, "API Key", this.contentLeft, this.apiKeyLabelY, COLOR_LABEL, false);
             graphics.text(this.font, "API 地址", this.contentLeft, this.endpointLabelY, COLOR_LABEL, false);
@@ -372,6 +451,7 @@ public final class AutoTranslateConfigScreen extends Screen {
                 graphics.textWithWordWrap(this.font, Component.literal(this.statusText),
                         this.contentLeft, STATUS_Y, this.contentWidth, this.statusColor);
             }
+            graphics.text(this.font, "并发请求数（1–24）", this.contentLeft, 160, COLOR_LABEL, false);
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         } finally {
             TranslationGuard.exit();

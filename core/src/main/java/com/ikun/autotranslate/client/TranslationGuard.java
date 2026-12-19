@@ -14,12 +14,24 @@ public final class TranslationGuard {
         DEPTH.set(DEPTH.get() + 1);
     }
 
+    public static void enterIf(boolean condition) {
+        if (condition) {
+            enter();
+        }
+    }
+
     public static void exit() {
         int depth = DEPTH.get() - 1;
         if (depth <= 0) {
             DEPTH.remove();
         } else {
             DEPTH.set(depth);
+        }
+    }
+
+    public static void exitIf(boolean condition) {
+        if (condition) {
+            exit();
         }
     }
 

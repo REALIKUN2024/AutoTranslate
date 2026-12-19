@@ -1,6 +1,7 @@
 package com.ikun.autotranslate.mixin;
 
 import com.ikun.autotranslate.client.TranslationGuard;
+import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.SignRenderer;
@@ -22,7 +23,7 @@ public abstract class SignRendererMixin {
     private void autotranslate$suppressBeforeSignText(BlockPos pos, SignText text, PoseStack poseStack,
                                                        MultiBufferSource bufferSource, int packedLight, int lineHeight,
                                                        int maxWidth, boolean isFrontText, CallbackInfo ci) {
-        TranslationGuard.enter();
+        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreSigns());
     }
 
     @Inject(
@@ -31,6 +32,6 @@ public abstract class SignRendererMixin {
     private void autotranslate$suppressAfterSignText(BlockPos pos, SignText text, PoseStack poseStack,
                                                      MultiBufferSource bufferSource, int packedLight, int lineHeight,
                                                      int maxWidth, boolean isFrontText, CallbackInfo ci) {
-        TranslationGuard.exit();
+        TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreSigns());
     }
 }

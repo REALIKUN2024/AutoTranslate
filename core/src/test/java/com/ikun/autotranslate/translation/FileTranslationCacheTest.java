@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,5 +93,24 @@ class FileTranslationCacheTest {
         FileTranslationCache reloaded = new FileTranslationCache(file, "zh-CN");
         assertEquals(1, reloaded.size());
         assertNull(reloaded.get(key));
+    }
+
+    @Test
+    void disabledStateIsPersistedWithoutDeletingTheTranslation() {
+        Path file = tempDir.resolve("cache_zh-CN.json");
+        FileTranslationCache cache = new FileTranslationCache(file, "zh-CN");
+        cache.put("Options...", "选项...");
+        assertTrue(cache.isEnabled("Options..."));
+        assertTrue(cache.setEnabled("Options...", false));
+        cache.save();
+
+        FileTranslationCache reloaded = new FileTranslationCache(file, "zh-CN");
+        assertEquals("选项...", reloaded.get("Options..."));
+        assertFalse(reloaded.isEnabled("Options..."));
+        assertEquals(1, reloaded.size());
+        assertEquals(1, reloaded.snapshot().size());
+        assertFalse(reloaded.snapshot().get(0).enabled());
+        assertTrue(reloaded.setEnabled("Options...", true));
+        assertTrue(reloaded.isEnabled("Options..."));
     }
 }

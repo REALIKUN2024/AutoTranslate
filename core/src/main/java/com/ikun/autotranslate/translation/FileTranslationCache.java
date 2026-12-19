@@ -13,6 +13,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +33,7 @@ public final class FileTranslationCache {
     private final Path file;
     private final String targetLanguage;
     private final ConcurrentHashMap<String, String> entries = new ConcurrentHashMap<>();
+    private final Set<String> disabledSources = ConcurrentHashMap.newKeySet();
     private final Set<String> translatedValues = ConcurrentHashMap.newKeySet();
     private final Object ioLock = new Object();
     private final Object stateLock = new Object();
@@ -43,6 +47,41 @@ public final class FileTranslationCache {
 
     public String get(String sourceText) {
         return entries.get(sourceText);
+    }
+
+    public boolean isEnabled(String sourceText) {
+        return sourceText != null && entries.containsKey(sourceText) && !disabledSources.contains(sourceText);
+    }
+
+    /** Enables or disables one existing translation without deleting it. */
+    public boolean setEnabled(String sourceText, boolean enabled) {
+        if (sourceText == null) {
+            return false;
+        }
+        synchronized (stateLock) {
+            if (!entries.containsKey(sourceText)) {
+                return false;
+            }
+            if (enabled) {
+                disabledSources.remove(sourceText);
+            } else {
+                disabledSources.add(sourceText);
+            }
+            return true;
+        }
+    }
+
+    public List<CacheEntry> snapshot() {
+        List<CacheEntry> result = new ArrayList<>();
+        for (Map.Entry<String, String> entry : entries.entrySet()) {
+            result.add(new CacheEntry(entry.getKey(), entry.getValue(),
+                    !disabledSources.contains(entry.getKey())));
+        }
+        result.sort(Comparator.comparing(CacheEntry::source, String.CASE_INSENSITIVE_ORDER));
+        return result;
+    }
+
+    public record CacheEntry(String source, String translation, boolean enabled) {
     }
 
     /**
@@ -87,6 +126,7 @@ public final class FileTranslationCache {
         synchronized (stateLock) {
             generation++;
             entries.clear();
+            disabledSources.clear();
             translatedValues.clear();
         }
     }
@@ -104,6 +144,7 @@ public final class FileTranslationCache {
             int before = entries.size();
             entries.entrySet().removeIf(entry ->
                     entry.getKey().contains(sensitive) || entry.getValue().contains(sensitive));
+            disabledSources.removeIf(source -> !entries.containsKey(source));
             int removed = before - entries.size();
             if (removed > 0) {
                 generation++;
@@ -150,6 +191,13 @@ public final class FileTranslationCache {
                     translatedValues.add(translated);
                 }
             });
+            if (data.disabled != null) {
+                for (String source : data.disabled) {
+                    if (source != null && entries.containsKey(source)) {
+                        disabledSources.add(source);
+                    }
+                }
+            }
         } catch (Exception exception) {
             LOGGER.warn("Could not read translation cache {}: {}", file, exception.toString());
             try {
@@ -179,6 +227,10 @@ public final class FileTranslationCache {
                 data.version = FORMAT_VERSION;
                 data.targetLanguage = targetLanguage;
                 data.entries = new TreeMap<>(entries);
+                List<String> disabled = new ArrayList<>(disabledSources);
+                disabled.removeIf(source -> !entries.containsKey(source));
+                java.util.Collections.sort(disabled);
+                data.disabled = disabled;
                 Files.writeString(temp, GSON.toJson(data) + System.lineSeparator(), StandardCharsets.UTF_8);
 
                 try {
@@ -196,5 +248,6 @@ public final class FileTranslationCache {
         int version = FORMAT_VERSION;
         String targetLanguage;
         Map<String, String> entries = new LinkedHashMap<>();
+        List<String> disabled = new ArrayList<>();
     }
 }

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,5 +81,35 @@ class PrototypeConfigTest {
         assertNotSame(original.deepseek, copy.deepseek);
         assertEquals("sk-original", original.deepseek.apiKey);
         assertEquals(true, original.enabled);
+    }
+
+    @Test
+    void concurrencyDefaultsToFiveAndIsClampedToTheConfiguredRange() {
+        PrototypeConfig config = new PrototypeConfig();
+        assertEquals(5, config.maxConcurrentRequests);
+        config.maxConcurrentRequests = 0;
+        config.normalize();
+        assertEquals(1, config.maxConcurrentRequests);
+        config.maxConcurrentRequests = 25;
+        config.normalize();
+        assertEquals(24, config.maxConcurrentRequests);
+        config.maxConcurrentRequests = 12;
+        config.normalize();
+        assertEquals(12, config.maxConcurrentRequests);
+    }
+
+    @Test
+    void ignoreDefaultsMatchTheConfirmedSelection() {
+        PrototypeConfig.IgnoreSettings ignore = new PrototypeConfig().ignore;
+        assertTrue(ignore.commandText);
+        assertTrue(ignore.playerNames);
+        assertTrue(ignore.signText);
+        assertTrue(ignore.bookText);
+        assertFalse(ignore.playerChat);
+        assertTrue(ignore.textInputs);
+        assertTrue(ignore.customItemText);
+        assertFalse(ignore.commandFeedback);
+        assertFalse(ignore.itemTooltips);
+        assertFalse(ignore.otherChat);
     }
 }

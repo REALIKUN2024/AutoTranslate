@@ -49,11 +49,17 @@ public final class NeoForgeClientSetup {
     private static void onChatReceived(ClientChatReceivedEvent event) {
         if (event instanceof ClientChatReceivedEvent.Player || !event.isSystem()) {
             ClientTranslationRuntime.rememberPlayerMessage(event.getMessage().getString());
+        } else {
+            ClientTranslationRuntime.rememberOtherChatMessage(event.getMessage().getString());
         }
     }
 
     private static void onOutgoingChat(ClientChatEvent event) {
-        ClientTranslationRuntime.rememberOutgoingMessage(event.getMessage());
+        if (event.getMessage().strip().startsWith("/")) {
+            ClientTranslationRuntime.rememberOutgoingCommand(event.getMessage());
+        } else {
+            ClientTranslationRuntime.rememberOutgoingMessage(event.getMessage());
+        }
     }
 
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {

@@ -28,6 +28,8 @@ public final class ClientEvents {
     public static void onChatReceived(ClientChatReceivedEvent event) {
         if (event instanceof ClientChatReceivedEvent.Player || !event.isSystem()) {
             ClientTranslationRuntime.rememberPlayerMessage(event.getMessage().getString());
+        } else {
+            ClientTranslationRuntime.rememberOtherChatMessage(event.getMessage().getString());
         }
     }
 
@@ -38,6 +40,10 @@ public final class ClientEvents {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onOutgoingChat(ClientChatEvent event) {
-        ClientTranslationRuntime.rememberOutgoingMessage(event.getMessage());
+        if (event.getMessage().strip().startsWith("/")) {
+            ClientTranslationRuntime.rememberOutgoingCommand(event.getMessage());
+        } else {
+            ClientTranslationRuntime.rememberOutgoingMessage(event.getMessage());
+        }
     }
 }

@@ -6,11 +6,16 @@ import com.ikun.autotranslate.client.ScreenCompat;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,9 +34,34 @@ public final class FabricModernClientSetup {
         ClientTranslationRuntime.setConfigDir(FabricLoader.getInstance().getConfigDir().resolve("autotranslate"));
         ClientTranslationRuntime.initialize();
 
-        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
-                ClientTranslationRuntime.rememberPlayerMessage(message.getString()));
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> {
+            ClientTranslationRuntime.rememberPlayerMessage(message.getString());
+            if (sender != null) {
+                ClientTranslationRuntime.rememberPlayerName(sender.name());
+            }
+        });
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                ClientTranslationRuntime.rememberOtherChatMessage(message.getString());
+            }
+        });
         ClientSendMessageEvents.CHAT.register(ClientTranslationRuntime::rememberOutgoingMessage);
+        ClientSendMessageEvents.COMMAND.register(ClientTranslationRuntime::rememberOutgoingCommand);
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            for (Component line : lines) {
+                ClientTranslationRuntime.rememberTooltipText(line.getString());
+            }
+            Component custom = stack.getCustomName();
+            if (custom != null) {
+                ClientTranslationRuntime.rememberCustomItemText(custom.getString());
+            }
+            ItemLore lore = stack.get(DataComponents.LORE);
+            if (lore != null) {
+                for (Component line : lore.lines()) {
+                    ClientTranslationRuntime.rememberCustomItemText(line.getString());
+                }
+            }
+        });
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("autotranslate", "controls"));

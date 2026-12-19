@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,21 +41,38 @@ public final class TranslationService implements AutoCloseable {
     private final ConcurrentHashMap<String, RetryState> retryAfterNanos = new ConcurrentHashMap<>();
     private final AtomicBoolean running = new AtomicBoolean(true);
     private final AtomicLong providerCalls = new AtomicLong();
-    private final Thread worker;
+    private final List<Thread> workers = new ArrayList<>();
+    private final int maxConcurrentRequests;
+    private final boolean preservePlayerNames;
 
     public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength) {
-        this(provider, cache, maxSourceLength, false);
+        this(provider, cache, maxSourceLength, false, 1, false);
     }
 
     public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength,
                               boolean debugLogMisses) {
+        this(provider, cache, maxSourceLength, debugLogMisses, 1, false);
+    }
+
+    public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength,
+                              boolean debugLogMisses, int maxConcurrentRequests) {
+        this(provider, cache, maxSourceLength, debugLogMisses, maxConcurrentRequests, false);
+    }
+
+    public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength,
+                              boolean debugLogMisses, int maxConcurrentRequests, boolean preservePlayerNames) {
         this.provider = provider;
         this.cache = cache;
         this.maxSourceLength = maxSourceLength;
         this.debugLogMisses = debugLogMisses;
-        this.worker = new Thread(this::runWorker, "autotranslate-worker");
-        this.worker.setDaemon(true);
-        this.worker.start();
+        this.maxConcurrentRequests = Math.max(1, Math.min(24, maxConcurrentRequests));
+        this.preservePlayerNames = preservePlayerNames;
+        for (int i = 1; i <= this.maxConcurrentRequests; i++) {
+            Thread worker = new Thread(this::runWorker, "autotranslate-worker-" + i);
+            worker.setDaemon(true);
+            workers.add(worker);
+            worker.start();
+        }
     }
 
     /**
@@ -66,6 +85,10 @@ public final class TranslationService implements AutoCloseable {
         if (!TranslationPolicy.shouldTranslate(source, maxSourceLength)) {
             return source;
         }
+        if (preservePlayerNames && !PlayerNameProtection.hasOtherTranslatableText(
+                source, PlayerNameRegistry.snapshot(), maxSourceLength)) {
+            return source;
+        }
 
         KeyRange range = KeyRange.of(source);
         String key = range.core();
@@ -75,7 +98,7 @@ public final class TranslationService implements AutoCloseable {
 
         String cached = cache.get(key);
         if (cached != null) {
-            return range.wrap(source, cached);
+            return cache.isEnabled(key) ? range.wrap(source, cached) : source;
         }
         if (cache.isKnownTranslation(key)) {
             // Never feed our own translation back into the provider when the
@@ -133,8 +156,14 @@ public final class TranslationService implements AutoCloseable {
                 if (retry != null && retry.generation == generation && System.nanoTime() < retry.retryAfterNanos) {
                     continue;
                 }
+                PlayerNameProtection.Masked masked = preservePlayerNames
+                        ? PlayerNameProtection.mask(key, PlayerNameRegistry.snapshot())
+                        : null;
+                if (masked != null && masked.tokens().isEmpty()) {
+                    masked = null;
+                }
                 providerCalls.incrementAndGet();
-                String translated = provider.translate(key);
+                String translated = provider.translate(masked == null ? key : masked.text());
                 if (cache.generation() != generation) {
                     continue;
                 }
@@ -144,6 +173,15 @@ public final class TranslationService implements AutoCloseable {
                 }
 
                 String cleaned = translated.strip();
+                if (masked != null) {
+                    String restored = masked.restore(cleaned);
+                    if (restored == null) {
+                        // Never cache a response that lost a player name placeholder.
+                        retryAfterNanos.put(key, new RetryState(generation, System.nanoTime() + FAILURE_COOLDOWN_NANOS));
+                        continue;
+                    }
+                    cleaned = restored.strip();
+                }
                 // Also remember an unchanged answer (common for proper names):
                 // otherwise the same text would be queued again on every frame.
                 if (cache.putIfGeneration(key, cleaned, generation)) {
@@ -188,9 +226,18 @@ public final class TranslationService implements AutoCloseable {
     @Override
     public void close() {
         running.set(false);
-        worker.interrupt();
+        for (Thread worker : workers) {
+            worker.interrupt();
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
         try {
-            worker.join(2000);
+            for (Thread worker : workers) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0) {
+                    break;
+                }
+                worker.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining)));
+            }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
