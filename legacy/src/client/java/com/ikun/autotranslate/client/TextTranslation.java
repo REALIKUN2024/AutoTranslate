@@ -23,6 +23,9 @@ public final class TextTranslation {
     }
 
     public static String plain(String source) {
+        if (ClientTranslationRuntime.isSensitiveText(source)) {
+            return ClientTranslationRuntime.protectSensitive(source);
+        }
         return ClientTranslationRuntime.translate(source);
     }
 
@@ -50,6 +53,13 @@ public final class TextTranslation {
         });
 
         String original = collector.text();
+        if (ClientTranslationRuntime.isSensitiveText(original)) {
+            String protectedText = ClientTranslationRuntime.protectSensitive(original);
+            if (protectedText.equals(original)) {
+                return source;
+            }
+            return FormattedCharSequence.forward(protectedText, visualStyleOnly(collector.dominantStyle()));
+        }
         String translated = ClientTranslationRuntime.translate(original);
         if (translated == null || translated.equals(original)) {
             return source;
@@ -69,6 +79,13 @@ public final class TextTranslation {
         }, Style.EMPTY);
 
         String original = collector.text();
+        if (ClientTranslationRuntime.isSensitiveText(original)) {
+            String protectedText = ClientTranslationRuntime.protectSensitive(original);
+            if (protectedText.equals(original)) {
+                return source;
+            }
+            return Component.literal(protectedText).withStyle(visualStyleOnly(collector.dominantStyle()));
+        }
         String translated = ClientTranslationRuntime.translate(original);
         if (translated == null || translated.equals(original)) {
             return source;

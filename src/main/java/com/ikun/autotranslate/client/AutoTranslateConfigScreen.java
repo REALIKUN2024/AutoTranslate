@@ -357,6 +357,8 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        ClientTranslationRuntime.setSensitiveText(this.draft.deepseek.apiKey);
+        ClientTranslationRuntime.setHideSensitive(!this.showKey);
         TranslationGuard.enter();
         try {
             this.renderBackground(graphics);
@@ -379,6 +381,7 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     @Override
     public void removed() {
+        ClientTranslationRuntime.clearSensitiveText();
         this.testGeneration++;
     }
 

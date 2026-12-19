@@ -36,6 +36,8 @@ public final class ClientTranslationRuntime {
     private static volatile PrototypeConfig config;
     private static volatile FileTranslationCache cache;
     private static volatile TranslationService service;
+    private static volatile String sensitiveText;
+    private static volatile boolean hideSensitive;
     private static boolean shutdownHookRegistered;
 
     private ClientTranslationRuntime() {
@@ -258,6 +260,51 @@ public final class ClientTranslationRuntime {
 
     public static void clearPlayerContent() {
         PlayerContentRegistry.clear();
+    }
+
+    /**
+     * Marks the API key currently shown by the config screen. While masked it
+     * must never reach the font layer as plain text, and even when revealed it
+     * must never be sent to the translation provider.
+     */
+    public static void setSensitiveText(String text) {
+        sensitiveText = (text == null || text.isEmpty()) ? null : text;
+    }
+
+    public static void setHideSensitive(boolean hide) {
+        hideSensitive = hide;
+    }
+
+    public static void clearSensitiveText() {
+        sensitiveText = null;
+        hideSensitive = false;
+    }
+
+    public static boolean isSensitiveText(String source) {
+        if (source == null || source.isEmpty()) {
+            return false;
+        }
+        String candidate = source.trim();
+        if (candidate.isEmpty()) {
+            return false;
+        }
+        String sensitive = sensitiveText;
+        return sensitive != null && sensitive.contains(candidate);
+    }
+
+    public static String protectSensitive(String source) {
+        if (source == null || source.isEmpty()) {
+            return source;
+        }
+        String candidate = source.trim();
+        if (candidate.isEmpty()) {
+            return source;
+        }
+        String sensitive = sensitiveText;
+        if (sensitive == null || !sensitive.contains(candidate)) {
+            return source;
+        }
+        return hideSensitive ? "*".repeat(source.length()) : source;
     }
 
     /**

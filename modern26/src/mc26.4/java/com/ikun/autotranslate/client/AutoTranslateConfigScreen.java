@@ -355,6 +355,8 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
+        ClientTranslationRuntime.setSensitiveText(this.draft.deepseek.apiKey);
+        ClientTranslationRuntime.setHideSensitive(!this.showKey);
         TranslationGuard.enter();
         try {
             // The framework calls extractBackground() before this method. Do
@@ -378,6 +380,7 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     @Override
     public void removed() {
+        ClientTranslationRuntime.clearSensitiveText();
         this.testGeneration++;
     }
 
