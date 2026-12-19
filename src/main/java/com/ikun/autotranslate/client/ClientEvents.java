@@ -1,9 +1,11 @@
 package com.ikun.autotranslate.client;
 
 import com.ikun.autotranslate.AutoTranslateMod;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -44,6 +46,13 @@ public final class ClientEvents {
             ClientTranslationRuntime.rememberOutgoingCommand(event.getMessage());
         } else {
             ClientTranslationRuntime.rememberOutgoingMessage(event.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            ClientTranslationRuntime.rememberOnlinePlayers(Minecraft.getInstance());
         }
     }
 }

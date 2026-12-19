@@ -4,6 +4,7 @@
   "package": "com.ikun.autotranslate.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AnvilMenuMixin",
     "BookEditScreenMixin",
     "BookViewScreenMixin",
     "ChatComponentMixin",

@@ -284,6 +284,22 @@ public final class ClientTranslationRuntime {
         PlayerNameRegistry.remember(name);
     }
 
+    public static void rememberOnlinePlayers(net.minecraft.client.Minecraft client) {
+        if (client == null) {
+            return;
+        }
+        if (client.getConnection() != null) {
+            for (var info : client.getConnection().getOnlinePlayers()) {
+                PlayerNameRegistry.remember(info.getProfile().getName());
+            }
+        }
+        if (client.level != null) {
+            for (var player : client.level.players()) {
+                PlayerNameRegistry.remember(player.getScoreboardName());
+            }
+        }
+    }
+
     public static void rememberOutgoingCommand(String command) {
         lastOutgoingCommandAtMs = System.currentTimeMillis();
     }

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "autotranslate.refmap.json",
   "client": [
+    "AnvilMenuMixin",
     "BookEditScreenMixin",
     "BookViewScreenMixin",
     "ChatComponentMixin",

@@ -45,8 +45,22 @@ public final class NeoForgeModernClientSetup {
                     ScreenCompat.setScreen(client, new AutoTranslateConfigScreen(null));
                 }
             }
+            rememberOnlinePlayers(client);
         });
         LOGGER.info("NeoForge 26.x client initialized; config key default=K");
+    }
+
+    private static void rememberOnlinePlayers(Minecraft client) {
+        if (client.getConnection() != null) {
+            for (var info : client.getConnection().getListedOnlinePlayers()) {
+                ClientTranslationRuntime.rememberPlayerName(info.getProfile().name());
+            }
+        }
+        if (client.level != null) {
+            for (var player : client.level.players()) {
+                ClientTranslationRuntime.rememberPlayerName(player.getGameProfile().name());
+            }
+        }
     }
 
     private static void onChatReceived(ClientChatReceivedEvent event) {

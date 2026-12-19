@@ -42,6 +42,7 @@ public final class NeoForgeClientSetup {
                     client.setScreen(new AutoTranslateConfigScreen(null));
                 }
             }
+            ClientTranslationRuntime.rememberOnlinePlayers(client);
         });
         LOGGER.info("NeoForge 1.21.1 client initialized; config key default=K");
     }

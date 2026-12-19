@@ -49,6 +49,7 @@ public final class FabricClientSetup {
                     client.setScreen(new AutoTranslateConfigScreen(null));
                 }
             }
+            ClientTranslationRuntime.rememberOnlinePlayers(client);
         });
         LOGGER.info("Fabric legacy client initialized; config key default=K");
     }
