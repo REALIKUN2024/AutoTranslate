@@ -16,7 +16,7 @@
   "entrypoints": {
     "client": ["com.ikun.autotranslate.fabric.AutoTranslateFabricClient"]
   },
-  "mixins": ["autotranslate.mixins.json"],
+  "mixins": ["autotranslate.mixins.json", "autotranslate-modernui.mixins.json"],
   "depends": {
     "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",

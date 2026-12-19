@@ -28,7 +28,13 @@ public final class TranslationService implements AutoCloseable {
     private final int maxSourceLength;
     private final boolean debugLogMisses;
     private final BlockingQueue<QueuedText> queue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
-    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+    /**
+     * Maps a source text to the cache generation of its currently pending
+     * attempt. Clearing the cache starts a new generation, so a request from
+     * the old generation must never block the same text from being queued in
+     * the new generation.
+     */
+    private final ConcurrentHashMap<String, Long> inFlight = new ConcurrentHashMap<>();
     private final Set<String> debugLogged = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<String, RetryState> retryAfterNanos = new ConcurrentHashMap<>();
     private final AtomicBoolean running = new AtomicBoolean(true);
@@ -86,9 +92,18 @@ public final class TranslationService implements AutoCloseable {
         if (debugLogMisses && debugLogged.add(key)) {
             LOGGER.info("[debug] candidate text: {}", key);
         }
-        if (inFlight.add(key) && !queue.offer(new QueuedText(key, generation))) {
-            // Queue is full. Drop this attempt; a later frame will try again.
-            inFlight.remove(key);
+        Long pendingGeneration = inFlight.putIfAbsent(key, generation);
+        if (pendingGeneration == null || pendingGeneration != generation) {
+            if (pendingGeneration != null) {
+                // The cache was cleared while an older attempt was still
+                // pending. Prefer the new generation; the old worker outcome
+                // is discarded and cannot remove this new in-flight marker.
+                inFlight.replace(key, pendingGeneration, generation);
+            }
+            if (!queue.offer(new QueuedText(key, generation))) {
+                // Queue is full. Drop this attempt; a later frame will try again.
+                inFlight.remove(key, generation);
+            }
         }
         return source;
     }
@@ -148,7 +163,7 @@ public final class TranslationService implements AutoCloseable {
                 }
                 LOGGER.warn("Translation failed via {}: {}", provider.getClass().getSimpleName(), exception.toString());
             } finally {
-                inFlight.remove(key);
+                inFlight.remove(key, generation);
             }
         }
     }

@@ -68,4 +68,29 @@ class FileTranslationCacheTest {
         assertNull(cache.get("Singleplayer"));
         assertEquals(0, new FileTranslationCache(file, "zh-CN").size());
     }
+
+    @Test
+    void scrubSensitiveRemovesKeyFromSourcesAndValuesAndInvalidatesOldWrites() {
+        Path file = tempDir.resolve("cache_zh-CN.json");
+        FileTranslationCache cache = new FileTranslationCache(file, "zh-CN");
+        String key = "sk-example-secret-value";
+        cache.put("deepseek-chat", "深度求索聊天");
+        cache.put(key, key);
+        cache.put("Key was " + key, "旧译文");
+        cache.save();
+        long oldGeneration = cache.generation();
+
+        assertEquals(2, cache.scrubSensitive(key));
+        assertNull(cache.get(key));
+        assertNull(cache.get("Key was " + key));
+        assertEquals("深度求索聊天", cache.get("deepseek-chat"));
+        assertTrue(cache.generation() != oldGeneration);
+        assertTrue(!cache.putIfGeneration(key, key, oldGeneration),
+                "an old in-flight response must not write the key back");
+        cache.save();
+
+        FileTranslationCache reloaded = new FileTranslationCache(file, "zh-CN");
+        assertEquals(1, reloaded.size());
+        assertNull(reloaded.get(key));
+    }
 }

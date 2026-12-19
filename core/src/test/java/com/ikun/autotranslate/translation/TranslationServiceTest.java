@@ -222,6 +222,39 @@ class TranslationServiceTest {
     }
 
     @Test
+    void clearingCacheWhileOldAttemptIsPendingQueuesFreshTranslationImmediately() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        TranslationProvider provider = source -> {
+            if (calls.incrementAndGet() == 1) {
+                started.countDown();
+                release.await(2, TimeUnit.SECONDS);
+                return "旧译文";
+            }
+            return "新译文";
+        };
+        FileTranslationCache cache = cache();
+        try (TranslationService service = new TranslationService(provider, cache, 1000)) {
+            service.translate("Options...");
+            assertTrue(started.await(2, TimeUnit.SECONDS));
+
+            cache.clear();
+            cache.save();
+
+            // A single render lookup right after clearing must already queue a
+            // request in the new cache generation; the old pending attempt
+            // must not swallow it.
+            assertEquals("Options...", service.translate("Options..."));
+            release.countDown();
+            await(() -> service.peekTranslation("Options...") != null);
+
+            assertEquals("新译文", service.translate("Options..."));
+            assertEquals(2, calls.get());
+        }
+    }
+
+    @Test
     void clearingCacheAlsoClearsFailureCooldown() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         TranslationProvider provider = source -> {

@@ -84,6 +84,13 @@ public final class ClientTranslationRuntime {
     }
 
     private static void applyRuntimeState(PrototypeConfig current) {
+        String sensitive = resolveApiKey(current);
+        setSensitiveText(sensitive);
+        setHideSensitive(false);
+        if (cache != null && cache.scrubSensitive(sensitive) > 0) {
+            cache.save();
+            LOGGER.info("Removed sensitive entries from translation cache");
+        }
         stopService();
         if (!current.enabled) {
             LOGGER.info("Auto translation is disabled in {}", configFile);
@@ -312,8 +319,14 @@ public final class ClientTranslationRuntime {
      * non-blocking because it runs on the render thread.
      */
     public static String translate(String source) {
+        if (source == null) {
+            return null;
+        }
+        if (isSensitiveText(source)) {
+            return protectSensitive(source);
+        }
         TranslationService current = service;
-        if (current == null || source == null || TranslationGuard.isSuppressed()
+        if (current == null || TranslationGuard.isSuppressed()
                 || PlayerContentRegistry.isUntranslatable(source)) {
             return source;
         }

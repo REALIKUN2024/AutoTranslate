@@ -91,6 +91,29 @@ public final class FileTranslationCache {
         }
     }
 
+    /**
+     * Removes any cached entry that accidentally contains the API key, either
+     * as a source text or as a translated value. Bumping the generation also
+     * prevents an older in-flight response from writing the key back.
+     */
+    public int scrubSensitive(String sensitive) {
+        if (sensitive == null || sensitive.isEmpty()) {
+            return 0;
+        }
+        synchronized (stateLock) {
+            int before = entries.size();
+            entries.entrySet().removeIf(entry ->
+                    entry.getKey().contains(sensitive) || entry.getValue().contains(sensitive));
+            int removed = before - entries.size();
+            if (removed > 0) {
+                generation++;
+                translatedValues.clear();
+                translatedValues.addAll(entries.values());
+            }
+            return removed;
+        }
+    }
+
     public long generation() {
         return generation;
     }

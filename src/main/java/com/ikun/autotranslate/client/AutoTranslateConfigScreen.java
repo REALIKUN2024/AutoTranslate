@@ -381,7 +381,7 @@ public final class AutoTranslateConfigScreen extends Screen {
 
     @Override
     public void removed() {
-        ClientTranslationRuntime.clearSensitiveText();
+        ClientTranslationRuntime.setHideSensitive(false);
         this.testGeneration++;
     }
 

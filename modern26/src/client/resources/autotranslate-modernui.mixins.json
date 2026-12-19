@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.ikun.autotranslate.compat.modernui.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "com.ikun.autotranslate.compat.ModernUIMixinPlugin",
+  "client": [
+    "ModernUITextLayoutMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

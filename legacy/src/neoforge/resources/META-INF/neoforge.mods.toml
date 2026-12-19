@@ -17,6 +17,9 @@ Automatic translation for non-Chinese Minecraft text. NeoForge build for Minecra
 [[mixins]]
 config="autotranslate.mixins.json"
 
+[[mixins]]
+config="autotranslate-modernui.mixins.json"
+
 [[dependencies.autotranslate]]
 modId="neoforge"
 type="required"
