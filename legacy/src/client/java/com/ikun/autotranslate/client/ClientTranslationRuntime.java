@@ -558,6 +558,13 @@ public final class ClientTranslationRuntime {
         if (source == null) {
             return null;
         }
+        if (source.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER)) {
+            String clean = source.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length());
+            if (shouldIgnoreCustomItemText()) {
+                return clean;
+            }
+            source = clean;
+        }
         if (isSensitiveText(source)) {
             return protectSensitive(source);
         }

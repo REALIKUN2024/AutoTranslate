@@ -45,9 +45,7 @@ public final class TextTranslation {
             collector.append(style, codePoint);
             return true;
         });
-        String text = collector.text();
-        return text.startsWith(PlayerContentRegistry.CUSTOM_ITEM_MARKER)
-                ? text.substring(PlayerContentRegistry.CUSTOM_ITEM_MARKER.length()) : text;
+        return collector.text();
     }
 
     public static FormattedCharSequence sequence(FormattedCharSequence source) {
