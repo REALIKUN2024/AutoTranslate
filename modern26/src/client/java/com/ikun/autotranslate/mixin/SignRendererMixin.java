@@ -46,7 +46,7 @@ public abstract class SignRendererMixin {
                     });
             for (FormattedCharSequence line : lines) {
                 if (line != null) {
-                    ClientTranslationRuntime.rememberPlayerLine(TextTranslation.plainText(line));
+                    ClientTranslationRuntime.rememberSignLine(TextTranslation.plainText(line));
                 }
             }
         } catch (RuntimeException | Error exception) {

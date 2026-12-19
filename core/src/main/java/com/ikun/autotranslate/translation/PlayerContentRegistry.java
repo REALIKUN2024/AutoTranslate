@@ -19,6 +19,7 @@ public final class PlayerContentRegistry {
     private static final Set<String> COMMAND_FEEDBACK_TEXTS = boundedLru(4000);
     private static final Set<String> CUSTOM_ITEM_TEXTS = boundedLru(2000);
     private static final Set<String> TOOLTIP_TEXTS = boundedLru(8000);
+    private static final Set<String> SIGN_TEXTS = boundedLru(2000);
 
     private PlayerContentRegistry() {
     }
@@ -63,6 +64,10 @@ public final class PlayerContentRegistry {
         add(TOOLTIP_TEXTS, plainText);
     }
 
+    public static void rememberSignLine(String plainText) {
+        add(SIGN_TEXTS, plainText);
+    }
+
     /** True when the text was classified as a message sent by a player. */
     public static boolean isPlayerChat(String source) {
         String key = normalize(source);
@@ -104,6 +109,10 @@ public final class PlayerContentRegistry {
         return contains(TOOLTIP_TEXTS, source);
     }
 
+    public static boolean isSignText(String source) {
+        return contains(SIGN_TEXTS, source);
+    }
+
     /**
      * Legacy aggregate used by older tests and code: true when the text
      * belongs to any player/server content category.
@@ -114,7 +123,7 @@ public final class PlayerContentRegistry {
             return false;
         }
         return isPlayerChat(key) || isOtherChat(key) || isCommandContext(key)
-                || isCommandFeedback(key) || isCustomItemText(key) || isTooltipText(key);
+                || isCommandFeedback(key) || isCustomItemText(key) || isTooltipText(key) || isSignText(key);
     }
 
     public static void clear() {
@@ -126,6 +135,7 @@ public final class PlayerContentRegistry {
             COMMAND_FEEDBACK_TEXTS.clear();
             CUSTOM_ITEM_TEXTS.clear();
             TOOLTIP_TEXTS.clear();
+            SIGN_TEXTS.clear();
         }
     }
 

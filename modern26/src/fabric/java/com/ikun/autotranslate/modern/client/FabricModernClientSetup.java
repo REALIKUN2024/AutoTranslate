@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -63,7 +64,21 @@ public final class FabricModernClientSetup {
                     ScreenCompat.setScreen(client, new AutoTranslateConfigScreen(null));
                 }
             }
+            rememberOnlinePlayers(client);
         });
         LOGGER.info("Fabric 26.x client initialized; config key default=K");
+    }
+
+    private static void rememberOnlinePlayers(Minecraft client) {
+        if (client.getConnection() != null) {
+            for (var info : client.getConnection().getListedOnlinePlayers()) {
+                ClientTranslationRuntime.rememberPlayerName(info.getProfile().name());
+            }
+        }
+        if (client.level != null) {
+            for (var player : client.level.players()) {
+                ClientTranslationRuntime.rememberPlayerName(player.getGameProfile().name());
+            }
+        }
     }
 }

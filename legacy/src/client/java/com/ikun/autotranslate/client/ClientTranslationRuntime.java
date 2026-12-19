@@ -296,6 +296,10 @@ public final class ClientTranslationRuntime {
         PlayerContentRegistry.rememberTooltipText(plainText);
     }
 
+    public static void rememberSignLine(String plainText) {
+        PlayerContentRegistry.rememberSignLine(plainText);
+    }
+
     public static boolean isPlayerAuthored(String plainText) {
         return PlayerContentRegistry.isPlayerChat(plainText);
     }
@@ -359,7 +363,8 @@ public final class ClientTranslationRuntime {
                 || (ignore.otherChat && PlayerContentRegistry.isOtherChat(source))
                 || (ignore.commandFeedback && PlayerContentRegistry.isCommandFeedback(source))
                 || (ignore.customItemText && PlayerContentRegistry.isCustomItemText(source))
-                || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source));
+                || (ignore.itemTooltips && PlayerContentRegistry.isTooltipText(source))
+                || (ignore.signText && PlayerContentRegistry.isSignText(source));
     }
 
     public static void clearPlayerContent() {
