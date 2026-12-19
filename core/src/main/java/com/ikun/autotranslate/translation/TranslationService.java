@@ -46,6 +46,7 @@ public final class TranslationService implements AutoCloseable {
     private final boolean preservePlayerNames;
     private final int maxBatchSize;
     private final int maxBatchChars;
+    private final String targetLanguage;
 
     public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength) {
         this(provider, cache, maxSourceLength, false, 1, false);
@@ -63,12 +64,19 @@ public final class TranslationService implements AutoCloseable {
 
     public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength,
                               boolean debugLogMisses, int maxConcurrentRequests, boolean preservePlayerNames) {
+        this(provider, cache, maxSourceLength, debugLogMisses, maxConcurrentRequests, preservePlayerNames, "zh-CN");
+    }
+
+    public TranslationService(TranslationProvider provider, FileTranslationCache cache, int maxSourceLength,
+                              boolean debugLogMisses, int maxConcurrentRequests, boolean preservePlayerNames,
+                              String targetLanguage) {
         this.provider = provider;
         this.cache = cache;
         this.maxSourceLength = maxSourceLength;
         this.debugLogMisses = debugLogMisses;
         this.maxConcurrentRequests = Math.max(1, Math.min(24, maxConcurrentRequests));
         this.preservePlayerNames = preservePlayerNames;
+        this.targetLanguage = targetLanguage == null || targetLanguage.isBlank() ? "zh-CN" : targetLanguage;
         this.maxBatchSize = Math.max(1, Math.min(64, provider.maxBatchSize()));
         int providerBatchChars = provider.maxBatchChars();
         this.maxBatchChars = providerBatchChars <= 0 ? Integer.MAX_VALUE : providerBatchChars;
@@ -87,7 +95,7 @@ public final class TranslationService implements AutoCloseable {
         if (source == null || !running.get()) {
             return source;
         }
-        if (!TranslationPolicy.shouldTranslate(source, maxSourceLength)) {
+        if (!TranslationPolicy.shouldTranslate(source, maxSourceLength, targetLanguage)) {
             return source;
         }
         if (preservePlayerNames && !PlayerNameProtection.hasOtherTranslatableText(
@@ -291,7 +299,7 @@ public final class TranslationService implements AutoCloseable {
      * whitespace restored) or {@code null} when it has not been produced yet.
      */
     String peekTranslation(String source) {
-        if (source == null || !TranslationPolicy.shouldTranslate(source, maxSourceLength)) {
+        if (source == null || !TranslationPolicy.shouldTranslate(source, maxSourceLength, targetLanguage)) {
             return source;
         }
         KeyRange range = KeyRange.of(source);

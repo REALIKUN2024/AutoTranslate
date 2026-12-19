@@ -55,6 +55,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 - **无需 API Key**：使用 Microsoft Edge 匿名翻译端点，不开 DeepSeek 也能翻译。
 - **目标语言**：按钮点击在 `简体中文 (zh-Hans)`、`繁體中文 (zh-Hant)`、`English (en)`、`日本語 (ja)` 之间切换。
+- 目标为 `zh-Hant`、`en`、`ja` 时，中文原文和中文主导的混合文本也会送入 Edge 翻译；只有目标为简体中文时才沿用“跳过中文原文”的过滤规则。
 - 原文和需要翻译的文本会发送给 Microsoft；该接口是非官方匿名端点，可能限流、改变格式或不可用。
 - 短文本会自动合并批量发送，最多 12 段、合计 12,000 字符；失败的批次保留原文，不会把错位译文写入缓存。
 - Edge 失败只影响 Edge，不会破坏之前保存的 DeepSeek 配置。

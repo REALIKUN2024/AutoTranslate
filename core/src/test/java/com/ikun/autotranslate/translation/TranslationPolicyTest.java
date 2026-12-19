@@ -35,4 +35,20 @@ class TranslationPolicyTest {
         assertFalse(TranslationPolicy.shouldTranslate("Hello world", 5));
         assertTrue(TranslationPolicy.shouldTranslate("Hello", 5));
     }
+
+    @Test
+    void allowsChineseSourceWhenEdgeTargetIsNotSimplifiedChinese() {
+        assertFalse(TranslationPolicy.shouldTranslate("你好，世界", 1000, "zh-Hans"));
+        assertFalse(TranslationPolicy.shouldTranslate("你好，世界", 1000, "zh-CN"));
+        assertTrue(TranslationPolicy.shouldTranslate("你好，世界", 1000, "zh-Hant"));
+        assertTrue(TranslationPolicy.shouldTranslate("你好，世界", 1000, "en"));
+        assertTrue(TranslationPolicy.shouldTranslate("你好，世界", 1000, "ja"));
+        assertTrue(TranslationPolicy.shouldTranslate("按 E 打开背包", 1000, "en"));
+        assertTrue(TranslationPolicy.shouldTranslate("你好 GPU", 1000, "en"));
+        assertFalse(TranslationPolicy.shouldTranslate("12345", 1000, "en"));
+        assertFalse(TranslationPolicy.shouldTranslate("GPU", 1000, "en"));
+        assertFalse(TranslationPolicy.shouldTranslate("minecraft:stone", 1000, "en"));
+        assertFalse(TranslationPolicy.shouldTranslate("/give @s stone", 1000, "en"));
+        assertTrue(TranslationPolicy.shouldTranslate("Singleplayer", 1000, "zh-Hant"));
+    }
 }

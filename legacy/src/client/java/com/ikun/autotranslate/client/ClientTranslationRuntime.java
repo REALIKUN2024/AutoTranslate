@@ -111,8 +111,10 @@ public final class ClientTranslationRuntime {
         if (provider == null) {
             return;
         }
+        String targetLanguage = PrototypeConfig.PROVIDER_EDGE.equalsIgnoreCase(current.provider)
+                ? current.edgeTargetLanguage : "zh-CN";
         service = new TranslationService(provider, cache, current.maxSourceLength, current.debugLogMisses,
-                current.maxConcurrentRequests, current.ignore.playerNames);
+                current.maxConcurrentRequests, current.ignore.playerNames, targetLanguage);
         if (PrototypeConfig.PROVIDER_EDGE.equalsIgnoreCase(current.provider)) {
             LOGGER.info("Auto translation active: provider=edge, target={}, cachedEntries={}, cacheFile={}",
                     current.edgeTargetLanguage, cache.size(), cache.file());
