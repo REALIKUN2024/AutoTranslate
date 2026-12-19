@@ -1,29 +1,28 @@
 package com.ikun.autotranslate.mixin;
 
 import com.ikun.autotranslate.client.TranslationGuard;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Every vanilla text input field renders verbatim. This covers the chat input,
- * world name, search boxes, anvil renaming, sign editing, and our own config UI.
+ * Every vanilla text input field renders verbatim. WrapMethod makes the
+ * suppression scope exception-safe, including when ModernUI cancels the
+ * vanilla EditBox render early.
  */
 @Mixin(EditBox.class)
 public abstract class EditBoxMixin {
-    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    @WrapMethod(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
+    private void autotranslate$suppressDuringRender(GuiGraphicsExtractor graphics, Operation<Void> original) {
         TranslationGuard.enter();
-    }
-
-    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        TranslationGuard.exit();
+        try {
+            original.call(graphics);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
     /**
@@ -32,33 +31,34 @@ public abstract class EditBoxMixin {
      * untranslated widths as renderWidget, otherwise a prefilled "New World"
      * can be scrolled so only "ld" remains visible.
      */
-    @Inject(method = "setHighlightPos(I)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeHighlightLayout(int position, CallbackInfo ci) {
+    @WrapMethod(method = "setHighlightPos(I)V")
+    private void autotranslate$suppressDuringHighlightLayout(int position, Operation<Void> original) {
         TranslationGuard.enter();
+        try {
+            original.call(position);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
-    @Inject(method = "setHighlightPos(I)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.exit();
-    }
-
-    @Inject(method = "onClick(Lnet/minecraft/client/input/MouseButtonEvent;Z)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeClickLayout(MouseButtonEvent event, boolean doubleClick, CallbackInfo ci) {
+    @WrapMethod(method = "onClick(Lnet/minecraft/client/input/MouseButtonEvent;Z)V")
+    private void autotranslate$suppressDuringClickLayout(MouseButtonEvent event, boolean doubleClick,
+                                                         Operation<Void> original) {
         TranslationGuard.enter();
+        try {
+            original.call(event, doubleClick);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
-    @Inject(method = "onClick(Lnet/minecraft/client/input/MouseButtonEvent;Z)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterClickLayout(MouseButtonEvent event, boolean doubleClick, CallbackInfo ci) {
-        TranslationGuard.exit();
-    }
-
-    @Inject(method = "getScreenX(I)I", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeScreenX(int position, CallbackInfoReturnable<Integer> cir) {
+    @WrapMethod(method = "getScreenX(I)I")
+    private int autotranslate$suppressDuringScreenX(int position, Operation<Integer> original) {
         TranslationGuard.enter();
-    }
-
-    @Inject(method = "getScreenX(I)I", at = @At("RETURN"))
-    private void autotranslate$suppressAfterScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.exit();
+        try {
+            return original.call(position);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 }

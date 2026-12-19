@@ -1,30 +1,28 @@
 package com.ikun.autotranslate.mixin;
 
 import com.ikun.autotranslate.client.TranslationGuard;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Every vanilla text input field renders verbatim. This covers the chat input,
- * world name, search boxes, anvil renaming, sign editing, and our own config UI.
+ * Every vanilla text input field renders verbatim. WrapMethod guarantees the
+ * suppression scope is left even when ModernUI or another mod cancels the
+ * vanilla widget render early.
  */
 @Mixin(EditBox.class)
 public abstract class EditBoxMixin {
-    @Inject(method = "renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeRender(GuiGraphics graphics, int mouseX, int mouseY,
-                                                    float partialTick, CallbackInfo ci) {
+    @WrapMethod(method = "renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V")
+    private void autotranslate$suppressDuringRender(GuiGraphics graphics, int mouseX, int mouseY,
+                                                    float partialTick, Operation<Void> original) {
         TranslationGuard.enter();
-    }
-
-    @Inject(method = "renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterRender(GuiGraphics graphics, int mouseX, int mouseY,
-                                                   float partialTick, CallbackInfo ci) {
-        TranslationGuard.exit();
+        try {
+            original.call(graphics, mouseX, mouseY, partialTick);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
     /**
@@ -33,33 +31,33 @@ public abstract class EditBoxMixin {
      * untranslated widths as renderWidget, otherwise a prefilled "New World"
      * can be scrolled so only "ld" remains visible.
      */
-    @Inject(method = "setHighlightPos(I)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeHighlightLayout(int position, CallbackInfo ci) {
+    @WrapMethod(method = "setHighlightPos(I)V")
+    private void autotranslate$suppressDuringHighlightLayout(int position, Operation<Void> original) {
         TranslationGuard.enter();
+        try {
+            original.call(position);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
-    @Inject(method = "setHighlightPos(I)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterHighlightLayout(int position, CallbackInfo ci) {
-        TranslationGuard.exit();
-    }
-
-    @Inject(method = "onClick(DD)V", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
+    @WrapMethod(method = "onClick(DD)V")
+    private void autotranslate$suppressDuringClickLayout(double mouseX, double mouseY, Operation<Void> original) {
         TranslationGuard.enter();
+        try {
+            original.call(mouseX, mouseY);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 
-    @Inject(method = "onClick(DD)V", at = @At("RETURN"))
-    private void autotranslate$suppressAfterClickLayout(double mouseX, double mouseY, CallbackInfo ci) {
-        TranslationGuard.exit();
-    }
-
-    @Inject(method = "getScreenX(I)I", at = @At("HEAD"))
-    private void autotranslate$suppressBeforeScreenX(int position, CallbackInfoReturnable<Integer> cir) {
+    @WrapMethod(method = "getScreenX(I)I")
+    private int autotranslate$suppressDuringScreenX(int position, Operation<Integer> original) {
         TranslationGuard.enter();
-    }
-
-    @Inject(method = "getScreenX(I)I", at = @At("RETURN"))
-    private void autotranslate$suppressAfterScreenX(int position, CallbackInfoReturnable<Integer> cir) {
-        TranslationGuard.exit();
+        try {
+            return original.call(position);
+        } finally {
+            TranslationGuard.exit();
+        }
     }
 }
