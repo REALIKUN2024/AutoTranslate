@@ -41,6 +41,9 @@ public final class ClientTranslationRuntime {
     private static volatile String sensitiveText;
     private static volatile boolean hideSensitive;
     private static boolean shutdownHookRegistered;
+    private static final int MAX_PERSISTED_CUSTOM_ITEM_NAMES = 2000;
+    private static final java.util.LinkedHashSet<String> PERSISTED_CUSTOM_ITEM_NAMES = new java.util.LinkedHashSet<>();
+    private static Path customItemNamesFile;
 
     private ClientTranslationRuntime() {
     }
@@ -52,6 +55,7 @@ public final class ClientTranslationRuntime {
 
         configDir = FMLPaths.CONFIGDIR.get().resolve(AutoTranslateMod.MOD_ID);
         configFile = configDir.resolve("config.json");
+        loadCustomItemNames();
         PrototypeConfig loaded;
         try {
             loaded = PrototypeConfig.loadOrCreate(configFile);
@@ -257,8 +261,57 @@ public final class ClientTranslationRuntime {
         int removed = current.size();
         current.clear();
         current.save();
+        restoreCustomItemNames();
         LOGGER.info("Translation cache cleared from Config screen ({} entries)", removed);
         return removed;
+    }
+
+    private static synchronized void loadCustomItemNames() {
+        customItemNamesFile = configDir.resolve("player_item_names.txt");
+        PERSISTED_CUSTOM_ITEM_NAMES.clear();
+        if (!Files.isRegularFile(customItemNamesFile)) {
+            return;
+        }
+        try {
+            for (String line : Files.readAllLines(customItemNamesFile, java.nio.charset.StandardCharsets.UTF_8)) {
+                String name = line.strip();
+                if (!name.isEmpty() && name.length() <= 256) {
+                    PERSISTED_CUSTOM_ITEM_NAMES.add(name);
+                    PlayerContentRegistry.rememberCustomItemText(name);
+                }
+            }
+            while (PERSISTED_CUSTOM_ITEM_NAMES.size() > MAX_PERSISTED_CUSTOM_ITEM_NAMES) {
+                java.util.Iterator<String> iterator = PERSISTED_CUSTOM_ITEM_NAMES.iterator();
+                iterator.next();
+                iterator.remove();
+            }
+        } catch (Exception exception) {
+            LOGGER.warn("Could not load persisted player item names: {}", exception.toString());
+        }
+    }
+
+    private static synchronized void saveCustomItemNames() {
+        if (customItemNamesFile == null) {
+            return;
+        }
+        try {
+            Path parent = customItemNamesFile.toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Path temp = customItemNamesFile.resolveSibling(customItemNamesFile.getFileName() + ".tmp");
+            Files.write(temp, new ArrayList<>(PERSISTED_CUSTOM_ITEM_NAMES),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            Files.move(temp, customItemNamesFile, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception exception) {
+            LOGGER.warn("Could not save persisted player item names: {}", exception.toString());
+        }
+    }
+
+    private static synchronized void restoreCustomItemNames() {
+        for (String name : PERSISTED_CUSTOM_ITEM_NAMES) {
+            PlayerContentRegistry.rememberCustomItemText(name);
+        }
     }
 
     public static boolean isActive() {
@@ -303,8 +356,23 @@ public final class ClientTranslationRuntime {
         PlayerContentRegistry.rememberOutgoingMessage(plainText);
     }
 
-    public static void rememberCustomItemText(String plainText) {
-        PlayerContentRegistry.rememberCustomItemText(plainText);
+    public static synchronized void rememberCustomItemText(String plainText) {
+        if (plainText == null) {
+            return;
+        }
+        String name = plainText.strip();
+        if (name.isEmpty()) {
+            return;
+        }
+        PlayerContentRegistry.rememberCustomItemText(name);
+        if (name.length() <= 256 && PERSISTED_CUSTOM_ITEM_NAMES.add(name)) {
+            while (PERSISTED_CUSTOM_ITEM_NAMES.size() > MAX_PERSISTED_CUSTOM_ITEM_NAMES) {
+                java.util.Iterator<String> iterator = PERSISTED_CUSTOM_ITEM_NAMES.iterator();
+                iterator.next();
+                iterator.remove();
+            }
+            saveCustomItemNames();
+        }
     }
 
     public static void rememberPlayerName(String name) {
@@ -410,6 +478,7 @@ public final class ClientTranslationRuntime {
         PlayerContentRegistry.clear();
         PlayerNameRegistry.clear();
         lastOutgoingCommandAtMs = 0L;
+        restoreCustomItemNames();
     }
 
     /**

@@ -83,6 +83,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 - DeepSeek 使用 `cache_zh-CN.json`。
 - Microsoft Edge 按目标语言使用独立缓存，例如 `cache_edge_zh-Hans.json`、`cache_edge_en.json`，避免中英文缓存混用。
 - 缓存文件的 `entries` 保存“原文 → 译文”，`disabled` 保存被关闭的缓存条目原文。
+- `player_item_names.txt`：记录玩家在铁砧里输入过的物品名；重载或清缓存后会重新载入，这些名字仍按“玩家自定义物品名”处理。
 
 ### 缓存条目
 
