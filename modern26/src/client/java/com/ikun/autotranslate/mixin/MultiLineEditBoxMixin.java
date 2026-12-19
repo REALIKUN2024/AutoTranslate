@@ -21,90 +21,90 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "setValue(Ljava/lang/String;)V")
     private void autotranslate$suppressSetValue(String value, Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             original.call(value);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "setValue(Ljava/lang/String;Z)V")
     private void autotranslate$suppressSetValueFlagged(String value, boolean flag, Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             original.call(value, flag);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "setFocused(Z)V")
     private void autotranslate$suppressFocus(boolean focused, Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             original.call(focused);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "onClick")
     private void autotranslate$suppressClick(MouseButtonEvent event, boolean doubleClick, Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             original.call(event, doubleClick);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "onDrag")
     private void autotranslate$suppressDrag(MouseButtonEvent event, double mouseX, double mouseY,
                                            Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             original.call(event, mouseX, mouseY);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "keyPressed")
     private boolean autotranslate$suppressKeyPressed(KeyEvent event, Operation<Boolean> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             return original.call(event);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "charTyped")
     private boolean autotranslate$suppressCharTyped(CharacterEvent event, Operation<Boolean> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             return original.call(event);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
     @WrapMethod(method = "preeditUpdated")
     private boolean autotranslate$suppressPreedit(PreeditEvent event, Operation<Boolean> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
+        TranslationGuard.enter();
+        
         try {
             return original.call(event);
         } finally {
-            TranslationGuard.exitIf(suppress);
+            TranslationGuard.exit();
         }
     }
 
