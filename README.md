@@ -181,4 +181,4 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 ## 许可
 
-本项目未附带开源许可证；除非另有说明，保留所有权利。
+本项目采用 MIT License，详见 [LICENSE](LICENSE)。

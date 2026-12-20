@@ -11,7 +11,7 @@
     "sources": "https://github.com/REALIKUN2024/AutoTranslate",
     "issues": "https://github.com/REALIKUN2024/AutoTranslate/issues"
   },
-  "license": "All Rights Reserved",
+  "license": "MIT",
   "environment": "client",
   "entrypoints": {
     "client": ["com.ikun.autotranslate.fabric.AutoTranslateFabricClient"]
