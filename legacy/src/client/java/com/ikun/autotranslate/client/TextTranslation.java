@@ -79,6 +79,9 @@ public final class TextTranslation {
         }, Style.EMPTY);
 
         String original = collector.text();
+        if (source instanceof Component component) {
+            ClientTranslationRuntime.rememberModSource(component, original);
+        }
         if (ClientTranslationRuntime.isSensitiveText(original)) {
             String protectedText = ClientTranslationRuntime.protectSensitive(original);
             if (protectedText.equals(original)) {

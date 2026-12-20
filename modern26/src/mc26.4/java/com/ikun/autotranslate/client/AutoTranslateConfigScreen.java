@@ -49,6 +49,7 @@ public final class AutoTranslateConfigScreen extends Screen {
     private Button clearCacheButton;
     private Button openCacheButton;
     private Button openIgnoreButton;
+    private Button openModsButton;
     private Button providerButton;
     private Button edgeLanguageButton;
 
@@ -168,14 +169,18 @@ public final class AutoTranslateConfigScreen extends Screen {
                 .bounds(this.contentLeft + (thirdWidth + bottomGap) * 2, this.bottomButtonsY,
                         this.contentWidth - (thirdWidth + bottomGap) * 2, FIELD_HEIGHT).build());
 
-        int manageWidth = (this.contentWidth - bottomGap) / 2;
+        int manageWidth = (this.contentWidth - bottomGap * 2) / 3;
         this.openCacheButton = Button.builder(Component.literal("管理缓存条目"), button -> this.saveAndOpenCache())
                 .bounds(this.contentLeft, 203, manageWidth, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openCacheButton);
         this.openIgnoreButton = Button.builder(Component.literal("忽略项设置"), button -> this.saveAndOpenIgnore())
                 .bounds(this.contentLeft + manageWidth + bottomGap, 203,
-                        this.contentWidth - manageWidth - bottomGap, FIELD_HEIGHT).build();
+                        manageWidth, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.openIgnoreButton);
+        this.openModsButton = Button.builder(Component.literal("按模组屏蔽"), button -> this.saveAndOpenMods())
+                .bounds(this.contentLeft + (manageWidth + bottomGap) * 2, 203,
+                        this.contentWidth - (manageWidth + bottomGap) * 2, FIELD_HEIGHT).build();
+        this.addRenderableWidget(this.openModsButton);
 
         this.providerButton = Button.builder(providerLabel(), button -> {
             this.draft.provider = isEdgeProvider(this.draft)
@@ -475,7 +480,8 @@ public final class AutoTranslateConfigScreen extends Screen {
             this.testButton.active = editable;
             this.clearCacheButton.active = editable;
             this.openCacheButton.active = editable;
-            this.openIgnoreButton.active = editable;
+        this.openIgnoreButton.active = editable;
+        this.openModsButton.active = editable;
             this.testButton.setMessage(Component.literal(this.testing ? "测试中..." : "测试连接"));
         }
     }
@@ -514,6 +520,15 @@ public final class AutoTranslateConfigScreen extends Screen {
         }
         if (this.minecraft != null) {
             ScreenCompat.setScreen(this.minecraft, new IgnoreSettingsScreen(this.parent));
+        }
+    }
+
+    private void saveAndOpenMods() {
+        if (!saveDraft()) {
+            return;
+        }
+        if (this.minecraft != null) {
+            ScreenCompat.setScreen(this.minecraft, new ModFilterScreen(this.parent));
         }
     }
 

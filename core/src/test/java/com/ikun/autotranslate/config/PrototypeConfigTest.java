@@ -130,4 +130,19 @@ class PrototypeConfigTest {
         assertEquals("edge", copy.provider);
         assertEquals("zh-Hans", copy.edgeTargetLanguage);
     }
+
+    @Test
+    void disabledModsDefaultEmptyAndNormalizeDuplicates() {
+        PrototypeConfig config = new PrototypeConfig();
+        assertTrue(config.disabledMods.isEmpty());
+        config.disabledMods.add(" Create ");
+        config.disabledMods.add("create");
+        config.disabledMods.add("");
+        config.disabledMods.add("JEI");
+        config.normalize();
+        assertEquals(new java.util.LinkedHashSet<>(java.util.List.of("create", "jei")), config.disabledMods);
+        config.disabledMods = null;
+        config.normalize();
+        assertTrue(config.disabledMods.isEmpty());
+    }
 }

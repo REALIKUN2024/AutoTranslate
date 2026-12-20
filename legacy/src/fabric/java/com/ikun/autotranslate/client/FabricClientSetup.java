@@ -1,5 +1,6 @@
 package com.ikun.autotranslate.client;
 
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -27,6 +28,12 @@ public final class FabricClientSetup {
     public static synchronized void initialize() {
         ClientTranslationRuntime.setConfigDir(FabricLoader.getInstance().getConfigDir().resolve("autotranslate"));
         ClientTranslationRuntime.initialize();
+        ClientTranslationRuntime.setAvailableMods(FabricLoader.getInstance().getAllMods().stream()
+                .map(container -> new ModSourceRegistry.ModEntry(
+                        container.getMetadata().getId(),
+                        container.getMetadata().getName(),
+                        container.getMetadata().getVersion().getFriendlyString()))
+                .toList());
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
                 ClientTranslationRuntime.rememberPlayerMessage(message.getString()));

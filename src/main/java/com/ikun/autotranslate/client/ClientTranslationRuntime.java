@@ -3,6 +3,7 @@ package com.ikun.autotranslate.client;
 import com.ikun.autotranslate.AutoTranslateMod;
 import com.ikun.autotranslate.config.PrototypeConfig;
 import com.ikun.autotranslate.translation.FileTranslationCache;
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import com.ikun.autotranslate.translation.EdgeTranslationProvider;
 import com.ikun.autotranslate.translation.OfflineDictionaryProvider;
 import com.ikun.autotranslate.translation.OpenAiCompatibleProvider;
@@ -43,6 +44,7 @@ public final class ClientTranslationRuntime {
     private static boolean shutdownHookRegistered;
     private static volatile boolean tooltipTextClassification;
     private static volatile boolean contextScopedSigns;
+    private static volatile boolean allModsDisabled;
     private static final int MAX_PERSISTED_CUSTOM_ITEM_NAMES = 2000;
     private static final java.util.LinkedHashSet<String> PERSISTED_CUSTOM_ITEM_NAMES = new java.util.LinkedHashSet<>();
     private static Path customItemNamesFile;
@@ -92,6 +94,7 @@ public final class ClientTranslationRuntime {
     }
 
     private static void applyRuntimeState(PrototypeConfig current) {
+        allModsDisabled = ModSourceRegistry.areAllLoadedModsDisabled(current.disabledMods);
         String sensitive = resolveApiKey(current);
         setSensitiveText(sensitive);
         setHideSensitive(false);
@@ -498,6 +501,28 @@ public final class ClientTranslationRuntime {
         return current != null && current.ignore != null && current.ignore.customItemText;
     }
 
+    public static void setAvailableMods(List<ModSourceRegistry.ModEntry> mods) {
+        ModSourceRegistry.setLoadedMods(mods);
+        PrototypeConfig current = config;
+        allModsDisabled = current != null && ModSourceRegistry.areAllLoadedModsDisabled(current.disabledMods);
+    }
+
+    public static List<ModSourceRegistry.ModEntry> availableMods() {
+        return ModSourceRegistry.loadedMods();
+    }
+
+    /** Remembers the mod(s) behind a component before it is flattened for rendering. */
+    public static void rememberModSource(Component source, String plainText) {
+        if (source == null || plainText == null || plainText.isBlank()) {
+            return;
+        }
+        List<String> keys = new ArrayList<>();
+        collectTranslationKeys(source, keys);
+        if (!keys.isEmpty()) {
+            ModSourceRegistry.rememberSourceOwners(plainText, keys);
+        }
+    }
+
     /**
      * Marks the API key currently shown by the config screen. While masked it
      * must never reach the font layer as plain text, and even when revealed it
@@ -561,6 +586,12 @@ public final class ClientTranslationRuntime {
         }
         if (isSensitiveText(source)) {
             return protectSensitive(source);
+        }
+        PrototypeConfig currentConfig = config;
+        if (currentConfig != null
+                && (allModsDisabled
+                || ModSourceRegistry.isBlockedByDisabledMod(source, currentConfig.disabledMods))) {
+            return source;
         }
         TranslationService current = service;
         if (current == null || TranslationGuard.isSuppressed()

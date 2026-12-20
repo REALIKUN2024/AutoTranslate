@@ -3,6 +3,7 @@ package com.ikun.autotranslate.modern.client;
 import com.ikun.autotranslate.client.AutoTranslateConfigScreen;
 import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import com.ikun.autotranslate.client.ScreenCompat;
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -33,6 +34,12 @@ public final class FabricModernClientSetup {
         ClientTranslationRuntime.initialize();
         ClientTranslationRuntime.enableTooltipTextClassification();
         ClientTranslationRuntime.enableContextScopedSigns();
+        ClientTranslationRuntime.setAvailableMods(FabricLoader.getInstance().getAllMods().stream()
+                .map(container -> new ModSourceRegistry.ModEntry(
+                        container.getMetadata().getId(),
+                        container.getMetadata().getName(),
+                        container.getMetadata().getVersion().getFriendlyString()))
+                .toList());
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> {
             ClientTranslationRuntime.rememberPlayerMessage(message.getString());

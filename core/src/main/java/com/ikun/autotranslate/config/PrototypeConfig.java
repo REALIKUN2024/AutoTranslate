@@ -12,6 +12,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -42,6 +45,8 @@ public final class PrototypeConfig {
     public boolean debugLogMisses = false;
     public DeepSeekSettings deepseek = new DeepSeekSettings();
     public IgnoreSettings ignore = new IgnoreSettings();
+    /** Lower-case mod ids whose text should always stay in its current language. */
+    public LinkedHashSet<String> disabledMods = new LinkedHashSet<>();
 
     public static PrototypeConfig loadOrCreate(Path file) throws IOException {
         if (!Files.exists(file)) {
@@ -130,6 +135,15 @@ public final class PrototypeConfig {
         if (ignore == null) {
             ignore = new IgnoreSettings();
         }
+        LinkedHashSet<String> normalizedDisabledMods = new LinkedHashSet<>();
+        if (disabledMods != null) {
+            for (String modId : disabledMods) {
+                if (modId != null && !modId.isBlank()) {
+                    normalizedDisabledMods.add(modId.trim().toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        disabledMods = normalizedDisabledMods;
     }
 
     /**

@@ -3,12 +3,14 @@ package com.ikun.autotranslate.modern.client;
 import com.ikun.autotranslate.client.AutoTranslateConfigScreen;
 import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import com.ikun.autotranslate.client.ScreenCompat;
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -33,6 +35,10 @@ public final class NeoForgeModernClientSetup {
         ClientTranslationRuntime.initialize();
         ClientTranslationRuntime.enableTooltipTextClassification();
         ClientTranslationRuntime.enableContextScopedSigns();
+        ClientTranslationRuntime.setAvailableMods(ModList.get().getMods().stream()
+                .map(info -> new ModSourceRegistry.ModEntry(
+                        info.getModId(), info.getDisplayName(), info.getVersion().toString()))
+                .toList());
 
         NeoForge.EVENT_BUS.addListener(NeoForgeModernClientSetup::onChatReceived);
         NeoForge.EVENT_BUS.addListener(NeoForgeModernClientSetup::onOutgoingChat);

@@ -1,6 +1,7 @@
 package com.ikun.autotranslate.client;
 
 import com.ikun.autotranslate.AutoTranslateMod;
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.ConfigScreenHandler;
@@ -21,6 +22,10 @@ public final class ClientSetup {
 
     public static void initialize() {
         ClientTranslationRuntime.initialize();
+        ClientTranslationRuntime.setAvailableMods(ModList.get().getMods().stream()
+                .map(info -> new ModSourceRegistry.ModEntry(
+                        info.getModId(), info.getDisplayName(), info.getVersion().toString()))
+                .toList());
         ModList.get().getModContainerById(AutoTranslateMod.MOD_ID)
                 .orElseThrow(() -> new IllegalStateException("Auto Translate mod container is missing"))
                 .registerExtensionPoint(

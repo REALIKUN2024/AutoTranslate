@@ -1,10 +1,12 @@
 package com.ikun.autotranslate.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.ikun.autotranslate.translation.ModSourceRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -28,6 +30,10 @@ public final class NeoForgeClientSetup {
     public static synchronized void initialize(IEventBus modBus) {
         ClientTranslationRuntime.setConfigDir(FMLPaths.CONFIGDIR.get().resolve("autotranslate"));
         ClientTranslationRuntime.initialize();
+        ClientTranslationRuntime.setAvailableMods(ModList.get().getMods().stream()
+                .map(info -> new ModSourceRegistry.ModEntry(
+                        info.getModId(), info.getDisplayName(), info.getVersion().toString()))
+                .toList());
 
         NeoForge.EVENT_BUS.addListener(NeoForgeClientSetup::onChatReceived);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientSetup::onOutgoingChat);
