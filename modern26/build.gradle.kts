@@ -16,7 +16,7 @@ plugins {
     id("net.neoforged.moddev") version "2.0.148" apply false
 }
 
-val modVersion = "0.2.0"
+val modVersion = "0.3.0"
 
 tasks.register("buildAll") {
     group = "build"

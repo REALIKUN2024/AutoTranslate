@@ -16,7 +16,7 @@ plugins {
     id("dev.architectury.loom") version "1.13-SNAPSHOT" apply false
 }
 
-val modVersion = "0.2.0"
+val modVersion = "0.3.0"
 
 tasks.register("buildAll") {
     group = "build"

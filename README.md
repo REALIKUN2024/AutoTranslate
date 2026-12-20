@@ -24,7 +24,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 - Fabric 目标的最低 Fabric Loader 要求（同时满足对应 Fabric API）：1.20.1 需要 `>=0.15.6`；1.21.1 需要 `>=0.15.11`；26.1.2 / 26.2 需要 `>=0.18.4`；26.3 需要 `>=0.19.3`；26.4 需要 `>=0.20.0`。每个 JAR 的 `fabric.mod.json` 已按自己的目标写入对应的最低版本。
 - 26.4 的 NeoForge 版本线目前为 beta。
 - 26.2 Fabric 客户端可以同时安装 ModernUI，模组已接入其文字引擎。
-- 文件名中的版本就是目标版本，例如 `autotranslate-0.2.0-26.3-fabric.jar`。
+- 文件名中的版本就是目标版本，例如 `autotranslate-0.3.0-26.3-fabric.jar`。
 
 ## 安装
 
@@ -168,7 +168,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 产物位置：
 
-- Forge 1.20.1：`build/libs/autotranslate-0.2.0-1.20.1-forge.jar`
+- Forge 1.20.1：`build/libs/autotranslate-0.3.0-1.20.1-forge.jar`
 - Fabric/NeoForge：`legacy/versions/<目标>/build/libs/` 与 `modern26/versions/<目标>/build/libs/`
 
 ## 项目结构

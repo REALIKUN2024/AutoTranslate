@@ -3,7 +3,7 @@
 # core/ source tree plus its loader/era adapter from adapters/.
 
 [mod]
-version = "0.2.0"
+version = "0.3.0"
 group = "com.ikun.autotranslate"
 
 # loader: fabric | forge | neoforge
