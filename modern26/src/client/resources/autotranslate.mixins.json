@@ -14,6 +14,7 @@
     "GuiGraphicsTooltipMixin",
     "HudMixin",
     "MultiLineEditBoxMixin",
+    "MultiLineContentsMixin",
     "SignEditScreenMixin",
     "SignRendererMixin",
     "TitleScreenMixin"

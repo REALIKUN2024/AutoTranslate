@@ -580,6 +580,14 @@ public final class ClientTranslationRuntime {
      * Called from the Font mixin for every candidate string. Must stay
      * non-blocking because it runs on the render thread.
      */
+    static String translateGuideText(String namespace, String source) {
+        PrototypeConfig current = config;
+        if (current != null && current.disabledMods.contains(namespace)) {
+            return source;
+        }
+        return translate(source);
+    }
+
     public static String translate(String source) {
         if (source == null) {
             return null;

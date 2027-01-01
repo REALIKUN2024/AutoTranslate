@@ -25,11 +25,11 @@ import java.net.http.HttpTimeoutException;
  * keys and endpoint text can never be sent to the translation backend.</p>
  */
 public final class AutoTranslateConfigScreen extends Screen {
-    private static final int COLOR_TEXT = 0xFFFFFF;
-    private static final int COLOR_LABEL = 0xA0A0A0;
-    private static final int COLOR_HINT = 0xB0B0B0;
-    private static final int COLOR_SUCCESS = 0x55FF55;
-    private static final int COLOR_ERROR = 0xFF5555;
+    private static final int COLOR_TEXT = 0xFFFFFFFF;
+    private static final int COLOR_LABEL = 0xFFA0A0A0;
+    private static final int COLOR_HINT = 0xFFB0B0B0;
+    private static final int COLOR_SUCCESS = 0xFF55FF55;
+    private static final int COLOR_ERROR = 0xFFFF5555;
     private static final int FIELD_HEIGHT = 20;
     private static final int ROW_STEP = 31;
     private static final int STATUS_Y = 157;
@@ -100,14 +100,14 @@ public final class AutoTranslateConfigScreen extends Screen {
         this.apiKeyBox.setHint(Component.literal(ClientTranslationRuntime.isUsingEnvironmentApiKey(this.draft)
                 ? "已从环境变量读取，留空即可"
                 : "sk-..."));
-        this.apiKeyBox.setFormatter(this.showKey ? this::showPlain : this::maskKey);
+        InputCompat.format(this.apiKeyBox, (value, cursor) ->
+                this.showKey ? showPlain(value, cursor) : maskKey(value, cursor));
         this.apiKeyBox.setResponder(value -> this.onFieldEdited());
         this.addRenderableWidget(this.apiKeyBox);
 
         this.showKeyButton = Button.builder(showKeyLabel(), button -> {
             this.showKey = !this.showKey;
             button.setMessage(showKeyLabel());
-            this.apiKeyBox.setFormatter(this.showKey ? this::showPlain : this::maskKey);
         }).bounds(this.contentLeft + keyFieldWidth + gap, keyBoxY, showWidth, FIELD_HEIGHT).build();
         this.addRenderableWidget(this.showKeyButton);
 

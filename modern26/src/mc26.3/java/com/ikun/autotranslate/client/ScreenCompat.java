@@ -5,6 +5,8 @@ import net.minecraft.client.gui.screens.Screen;
 
 /** 26.3 screen management lives on Minecraft.gui. */
 public final class ScreenCompat {
+    public static final String HUD_CLASS = "net.minecraft.client.gui.Hud";
+
     private ScreenCompat() {
     }
 

@@ -9,14 +9,16 @@ import net.neoforged.moddevgradle.dsl.NeoForgeExtension
  *   src/<loader>/java            thin Fabric/NeoForge entrypoints
  *
  * Per-version projects under versions/ contain only gradle.properties.
- * Add a new 26.x target by adding one folder + one line in settings.gradle.kts.
+ * settings.gradle.kts discovers every folder containing gradle.properties.
  */
 plugins {
     id("net.fabricmc.fabric-loom") version "1.20.2" apply false
     id("net.neoforged.moddev") version "2.0.148" apply false
 }
 
-val modVersion = "0.3.0"
+val modVersion = java.util.Properties().apply {
+    file("../gradle.properties").inputStream().use { load(it) }
+}.getProperty("mod_version")
 
 tasks.register("buildAll") {
     group = "build"
@@ -65,6 +67,9 @@ subprojects {
             resources.srcDir(shared.resolve("$loader/resources"))
             java.srcDir(shared.resolve("client/java"))
             resources.srcDir(shared.resolve("client/resources"))
+            if (compat == "26.1.2" || compat == "26.2") {
+                java.srcDir(shared.resolve("client-pre263/java"))
+            }
             if (compat != "26.4") {
                 java.srcDir(shared.resolve("client-pre264/java"))
             }
@@ -132,4 +137,6 @@ subprojects {
             args("--username", "Dev")
         }
     }
+
+    apply(from = rootProject.file("../gradle/verify-mixins.gradle"))
 }

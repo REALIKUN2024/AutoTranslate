@@ -3,7 +3,6 @@ package com.ikun.autotranslate.client;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.LinkedHashMap;
@@ -41,7 +40,13 @@ public final class TextTranslation {
         return collector.text();
     }
 
+    /** A deferred sign draw that must retain its original glyphs. */
+    public interface SignLine extends FormattedCharSequence {}
+
     public static FormattedCharSequence sequence(FormattedCharSequence source) {
+        if (source instanceof SignLine) {
+            return source;
+        }
         if (source == null) {
             return null;
         }
@@ -123,8 +128,8 @@ public final class TextTranslation {
         if (source.isObfuscated()) {
             result = result.withObfuscated(true);
         }
-        ResourceLocation font = source.getFont();
-        if (font != null && !Style.DEFAULT_FONT.equals(font)) {
+        var font = source.getFont();
+        if (font != null && !font.equals(Style.EMPTY.getFont())) {
             result = result.withFont(font);
         }
         return result;

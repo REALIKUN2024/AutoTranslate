@@ -1,6 +1,9 @@
 package com.ikun.autotranslate.mixin;
 
+import com.ikun.autotranslate.client.ScreenCompat;
 import com.ikun.autotranslate.client.TranslationGuard;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import com.ikun.autotranslate.client.ClientTranslationRuntime;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -18,11 +21,14 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class EditBoxMixin {
     @WrapMethod(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
     private void autotranslate$suppressDuringRender(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        TranslationGuard.enterIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+        // 26.4 renders the four sign lines as individual EditBox widgets.
+        boolean suppress = ScreenCompat.currentScreen(Minecraft.getInstance()) instanceof AbstractSignEditScreen
+                ? ClientTranslationRuntime.shouldIgnoreSigns() : ClientTranslationRuntime.shouldIgnoreTextInputs();
+        TranslationGuard.enterIf(suppress);
         try {
             original.call(graphics);
         } finally {
-            TranslationGuard.exitIf(ClientTranslationRuntime.shouldIgnoreTextInputs());
+            TranslationGuard.exitIf(suppress);
         }
     }
 

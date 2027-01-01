@@ -75,10 +75,11 @@ public final class ModFilterScreen extends Screen {
             this.list.setScrollAmount(0.0);
         }
         List<ModRow> rows = new ArrayList<>();
+        PrototypeConfig config = ClientTranslationRuntime.getConfig();
         for (ModSourceRegistry.ModEntry entry : ClientTranslationRuntime.availableMods()) {
             if (query.isEmpty() || entry.id().toLowerCase(Locale.ROOT).contains(query)
                     || entry.name().toLowerCase(Locale.ROOT).contains(query)) {
-                rows.add(new ModRow(entry));
+                rows.add(new ModRow(entry, isDisabled(config, entry.id())));
             }
         }
         this.list.replaceEntries(rows);
@@ -96,7 +97,7 @@ public final class ModFilterScreen extends Screen {
         PrototypeConfig config = ClientTranslationRuntime.getConfig();
         if (isDisabled(config, entry.id())) {
             config.disabledMods.removeIf(id -> id.equalsIgnoreCase(entry.id()));
-        } else if (!isDisabled(config, entry.id())) {
+        } else {
             config.disabledMods.add(entry.id());
         }
         this.apply(config);
@@ -140,15 +141,16 @@ public final class ModFilterScreen extends Screen {
 
     private final class ModRow extends ObjectSelectionList.Entry<ModRow> {
         private final ModSourceRegistry.ModEntry entry;
+        private final boolean disabled;
 
-        ModRow(ModSourceRegistry.ModEntry entry) {
+        ModRow(ModSourceRegistry.ModEntry entry, boolean disabled) {
+            this.disabled = disabled;
             this.entry = entry;
         }
 
         @Override
         public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
                                    float partialTick) {
-            boolean disabled = ModFilterScreen.isDisabled(ClientTranslationRuntime.getConfig(), this.entry.id());
             int x = this.getContentX() + 4;
             int y = this.getContentY() + 7;
             int textWidth = this.getContentWidth() - 78;
@@ -168,7 +170,6 @@ public final class ModFilterScreen extends Screen {
 
         @Override
         public Component getNarration() {
-            boolean disabled = ModFilterScreen.isDisabled(ClientTranslationRuntime.getConfig(), this.entry.id());
             return Component.literal((disabled ? "翻译关：" : "翻译开：") + this.entry.name());
         }
     }

@@ -1,0 +1,71 @@
+// Check required vanilla hooks against the actual game on each loader's compile
+// classpath. Optional ModernUI hooks are intentionally outside this config.
+import groovy.json.JsonSlurper
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.tree.ClassNode
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm-tree:9.9' }
+}
+
+def main = sourceSets.main
+def checks = tasks.register('verifyMixins') {
+    group = 'verification'
+    dependsOn tasks.named('classes')
+    inputs.files(main.output, main.compileClasspath)
+    doLast {
+        def config = new JsonSlurper().parse(new File(main.output.resourcesDir, 'autotranslate.mixins.json'))
+        def urls = (main.output + main.compileClasspath).files.collect { it.toURI().toURL() } as URL[]
+        new URLClassLoader(urls, (ClassLoader) null).withCloseable { loader ->
+            def readClass = { String name ->
+                def stream = loader.getResourceAsStream(name.replace('.', '/') + '.class')
+                if (!stream) throw new GradleException("Missing class $name")
+                def node = new ClassNode()
+                stream.withCloseable { new ClassReader(it).accept(node, ClassReader.SKIP_CODE) }
+                node
+            }
+            def value = { annotation, key ->
+                int index = annotation.values == null ? -1 : annotation.values.indexOf(key)
+                index < 0 ? null : annotation.values[index + 1]
+            }
+            config.client.each { name ->
+                def mixin = readClass(config.package + '.' + name)
+                def annotation = mixin.invisibleAnnotations.find { it.desc.endsWith('/Mixin;') }
+                def targetName = value(annotation, 'value')?.first()?.className ?: value(annotation, 'targets').first()
+                def target = readClass(targetName)
+                def fail = { reason -> throw new GradleException("$name -> $targetName $reason") }
+                [fields: mixin.fields, methods: mixin.methods].each { kind, members ->
+                    members.each { member ->
+                        member.visibleAnnotations?.each { hook ->
+                            if (hook.desc.endsWith('/Shadow;') && !target[kind].any {
+                                it.name == member.name && it.desc == member.desc
+                            }) fail("missing shadow ${member.name} ${member.desc}")
+                            value(hook, 'method')?.each { selector ->
+                                def matches = target.methods.findAll {
+                                    it.name == selector || it.name + it.desc == selector
+                                }
+                                if (!matches) fail("missing $selector")
+                                matches.each { method ->
+                                    if ((method.access & 8) != (member.access & 8)) fail("static mismatch for $selector")
+                                    def args = method.desc.take(method.desc.indexOf(')'))
+                                    if (hook.desc.endsWith('/WrapMethod;') &&
+                                        !member.desc.startsWith(args + 'Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;')) {
+                                        fail("wrong wrapper arguments for ${method.name}${method.desc}")
+                                    }
+                                    if (hook.desc.endsWith('/Inject;')) {
+                                        def callback = 'Lorg/spongepowered/asm/mixin/injection/callback/'
+                                        if (!member.desc.startsWith(args + callback) && !member.desc.startsWith('(' + callback)) {
+                                            fail("wrong callback arguments for ${method.name}${method.desc}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn checks }

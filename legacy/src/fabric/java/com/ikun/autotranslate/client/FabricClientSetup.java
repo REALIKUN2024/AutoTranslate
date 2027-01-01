@@ -7,14 +7,11 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Fabric 1.20.1 client wiring: starts the translation runtime, bridges Fabric
+ * Fabric client wiring: starts the translation runtime, bridges Fabric
  * chat events into the player-content registry, and registers a rebindable
  * key (default K) for the config screen.
  */
@@ -45,11 +42,7 @@ public final class FabricClientSetup {
         ClientSendMessageEvents.CHAT.register(ClientTranslationRuntime::rememberOutgoingMessage);
         ClientSendMessageEvents.COMMAND.register(ClientTranslationRuntime::rememberOutgoingCommand);
 
-        configKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.autotranslate.config",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_K,
-                "key.categories.autotranslate"));
+        configKey = KeyBindingHelper.registerKeyBinding(KeyCompat.create());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (configKey.consumeClick()) {
                 if (client.screen == null) {

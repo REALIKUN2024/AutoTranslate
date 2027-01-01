@@ -5,6 +5,8 @@ import net.minecraft.client.gui.screens.Screen;
 
 /** 26.1.2 still exposes the active screen directly on Minecraft. */
 public final class ScreenCompat {
+    public static final String HUD_CLASS = "net.minecraft.client.gui.Gui";
+
     private ScreenCompat() {
     }
 

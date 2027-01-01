@@ -24,13 +24,10 @@ gradle.afterProject {
     }
 }
 
-val targets = listOf(
-    "26.1.2-fabric", "26.1.2-neoforge",
-    "26.2-fabric", "26.2-neoforge",
-    "26.3-fabric", "26.3-neoforge",
-    "26.4-fabric", "26.4-neoforge",
-)
-targets.forEach {
+val targets = file("versions").listFiles()!!.filter { it.resolve("gradle.properties").isFile }.map { it.name }.sorted()
+val selected = providers.gradleProperty("targets").orNull?.split(",") ?: targets
+selected.forEach {
+    require(it in targets) { "Unknown target $it. Available: $targets" }
     include(it)
     project(":$it").projectDir = file("versions/$it")
 }

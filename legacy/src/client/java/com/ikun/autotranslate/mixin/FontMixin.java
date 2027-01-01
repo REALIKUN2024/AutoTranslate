@@ -65,14 +65,6 @@ public abstract class FontMixin {
         }
     }
 
-    @Inject(method = "wordWrapHeight(Ljava/lang/String;I)I", at = @At("HEAD"), cancellable = true)
-    private void autotranslate$wordWrapHeightString(String text, int maxWidth, CallbackInfoReturnable<Integer> cir) {
-        String translated = TextTranslation.plain(text);
-        if (!Objects.equals(translated, text)) {
-            cir.setReturnValue(9 * this.getSplitter().splitLines(translated, maxWidth, Style.EMPTY).size());
-        }
-    }
-
     @Inject(method = "wordWrapHeight(Lnet/minecraft/network/chat/FormattedText;I)I", at = @At("HEAD"), cancellable = true)
     private void autotranslate$wordWrapHeightFormatted(FormattedText text, int maxWidth, CallbackInfoReturnable<Integer> cir) {
         FormattedText translated = TextTranslation.formatted(text);
@@ -108,24 +100,6 @@ public abstract class FontMixin {
     }
 
     // ---- final draw calls ----
-
-    @ModifyVariable(
-            method = "drawInternal(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;IIZ)I",
-            at = @At("HEAD"),
-            argsOnly = true,
-            ordinal = 0)
-    private String autotranslate$translateDrawString(String original) {
-        return TextTranslation.plain(original);
-    }
-
-    @ModifyVariable(
-            method = "drawInternal(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I",
-            at = @At("HEAD"),
-            argsOnly = true,
-            ordinal = 0)
-    private FormattedCharSequence autotranslate$translateDrawSequence(FormattedCharSequence original) {
-        return TextTranslation.sequence(original);
-    }
 
     @ModifyVariable(
             method = "drawInBatch8xOutline(Lnet/minecraft/util/FormattedCharSequence;FFIILorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

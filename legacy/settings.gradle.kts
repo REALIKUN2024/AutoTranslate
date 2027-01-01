@@ -25,12 +25,11 @@ gradle.afterProject {
     }
 }
 
-val targets = listOf(
-    "1.20.1-fabric",
-    "1.21.1-fabric",
-    "1.21.1-neoforge",
-)
-targets.forEach {
+// Configure only the requested targets when iterating on one game version.
+val targets = file("versions").listFiles()!!.filter { it.resolve("gradle.properties").isFile }.map { it.name }.sorted()
+val selected = providers.gradleProperty("targets").orNull?.split(",") ?: targets
+selected.forEach {
+    require(it in targets) { "Unknown target $it. Available: $targets" }
     include(it)
     project(":$it").projectDir = file("versions/$it")
 }

@@ -52,16 +52,6 @@ public abstract class EditBoxMixin {
         }
     }
 
-    @WrapMethod(method = "onClick(DD)V")
-    private void autotranslate$suppressDuringClickLayout(double mouseX, double mouseY, Operation<Void> original) {
-        TranslationGuard.enter();
-        try {
-            original.call(mouseX, mouseY);
-        } finally {
-            TranslationGuard.exit();
-        }
-    }
-
     @WrapMethod(method = "getScreenX(I)I")
     private int autotranslate$suppressDuringScreenX(int position, Operation<Integer> original) {
         TranslationGuard.enter();

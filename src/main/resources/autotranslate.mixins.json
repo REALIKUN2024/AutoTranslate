@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.ikun.autotranslate.mixin",
+  "plugin": "com.ikun.autotranslate.compat.GuideMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "autotranslate.refmap.json",
   "client": [
@@ -13,6 +14,11 @@
     "CustomWaypointsTextFieldMixin",
     "EditBoxMixin",
     "FontMixin",
+    "GuideDocumentMixin",
+    "GuideLineBuilderMixin",
+    "GuideLineTextRunMixin",
+    "GuideNavBarMixin",
+    "GuideScreenMixin",
     "SignRendererMixin",
     "TitleScreenMixin"
   ],

@@ -394,7 +394,7 @@ public final class ClientTranslationRuntime {
         }
         if (client.getConnection() != null) {
             for (var info : client.getConnection().getOnlinePlayers()) {
-                PlayerNameRegistry.remember(info.getProfile().getName());
+                PlayerNameRegistry.remember(InputCompat.profileName(info));
             }
         }
         if (client.level != null) {

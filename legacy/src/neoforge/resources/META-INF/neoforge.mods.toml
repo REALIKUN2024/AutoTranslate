@@ -11,7 +11,7 @@ displayURL="https://github.com/REALIKUN2024/AutoTranslate"
 logoFile="assets/autotranslate/icon.png"
 authors="REALIKUN2024"
 description='''
-Automatic translation for non-Chinese Minecraft text. NeoForge build for Minecraft 1.21.1.
+Automatic translation for non-Chinese Minecraft text. Build: ${target}.
 '''
 
 [[mixins]]
@@ -23,7 +23,7 @@ config="autotranslate-modernui.mixins.json"
 [[dependencies.autotranslate]]
 modId="neoforge"
 type="required"
-versionRange="[21.1,)"
+versionRange="[${neoforge_min},)"
 ordering="NONE"
 side="CLIENT"
 

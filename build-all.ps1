@@ -27,19 +27,20 @@ function Invoke-BuildStep {
 }
 
 if ($Targets -contains 'core') {
-    Invoke-BuildStep 'Core unit tests' (Join-Path $root 'gradlew.bat') @('-p', 'core', 'test', '--console=plain')
+    Invoke-BuildStep 'Core unit tests' (Join-Path $root 'gradlew.bat') @('-p', (Join-Path $root 'core'), 'test', '--console=plain')
 }
 
 if ($Targets -contains 'forge') {
-    Invoke-BuildStep 'Forge 1.20.1 (active full adapter)' (Join-Path $root 'gradlew.bat') @('build', '--console=plain')
+    Invoke-BuildStep 'Forge 1.20.1 (active full adapter)' (Join-Path $root 'gradlew.bat') @('-p', $root, 'build', '--console=plain')
 }
 
 if ($Targets -contains 'legacy') {
-    Invoke-BuildStep 'Legacy Fabric/NeoForge matrix (1.20.1, 1.21.1)' (Join-Path $root 'legacy\gradlew.bat') @('-p', (Join-Path $root 'legacy'), 'buildAll', '--console=plain')
+    Invoke-BuildStep 'Legacy Fabric/NeoForge matrix (1.20.x, 1.21.x)' (Join-Path $root 'legacy\gradlew.bat') @('-p', (Join-Path $root 'legacy'), 'buildAll', '--console=plain')
 }
 
 if ($Targets -contains 'modern26') {
-    Invoke-BuildStep 'Modern 26.x Fabric/NeoForge matrix (26.1.2-26.4)' (Join-Path $root 'modern26\gradlew.bat') @('-p', (Join-Path $root 'modern26'), 'buildAll', '--console=plain')
+    Invoke-BuildStep 'Modern 26.x Fabric/NeoForge matrix' (Join-Path $root 'modern26\gradlew.bat') @('-p', (Join-Path $root 'modern26'), 'buildAll', '--console=plain')
 }
 
+& (Join-Path $root 'gradle/collect-jars.ps1') -Targets $Targets
 Write-Host 'All selected builds succeeded.' -ForegroundColor Green

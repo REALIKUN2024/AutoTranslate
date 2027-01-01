@@ -482,14 +482,7 @@ public final class ClientTranslationRuntime {
 
     /** Enables context-scoped custom-item filtering when the loader records tooltip lines. */
     public static void enableTooltipTextClassification() {
-        try {
-            // 26.1.2 still calls its HUD class Gui; only 26.2+ has the Hud guard mixin.
-            Class.forName("net.minecraft.client.gui.Hud", false,
-                    ClientTranslationRuntime.class.getClassLoader());
-            tooltipTextClassification = true;
-        } catch (ClassNotFoundException ignored) {
-            // Keep the legacy global fallback on 26.1.2 until it has a Gui HUD guard.
-        }
+        tooltipTextClassification = true;
     }
 
     public static void enableContextScopedSigns() {

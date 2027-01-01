@@ -22,7 +22,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "setValue(Ljava/lang/String;)V")
     private void autotranslate$suppressSetValue(String value, Operation<Void> original) {
         TranslationGuard.enter();
-        
+
         try {
             original.call(value);
         } finally {
@@ -33,7 +33,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "setValue(Ljava/lang/String;Z)V")
     private void autotranslate$suppressSetValueFlagged(String value, boolean flag, Operation<Void> original) {
         TranslationGuard.enter();
-        
+
         try {
             original.call(value, flag);
         } finally {
@@ -44,7 +44,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "setFocused(Z)V")
     private void autotranslate$suppressFocus(boolean focused, Operation<Void> original) {
         TranslationGuard.enter();
-        
+
         try {
             original.call(focused);
         } finally {
@@ -55,7 +55,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "onClick")
     private void autotranslate$suppressClick(MouseButtonEvent event, boolean doubleClick, Operation<Void> original) {
         TranslationGuard.enter();
-        
+
         try {
             original.call(event, doubleClick);
         } finally {
@@ -67,7 +67,7 @@ public abstract class MultiLineEditBoxMixin {
     private void autotranslate$suppressDrag(MouseButtonEvent event, double mouseX, double mouseY,
                                            Operation<Void> original) {
         TranslationGuard.enter();
-        
+
         try {
             original.call(event, mouseX, mouseY);
         } finally {
@@ -78,7 +78,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "keyPressed")
     private boolean autotranslate$suppressKeyPressed(KeyEvent event, Operation<Boolean> original) {
         TranslationGuard.enter();
-        
+
         try {
             return original.call(event);
         } finally {
@@ -89,7 +89,7 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "charTyped")
     private boolean autotranslate$suppressCharTyped(CharacterEvent event, Operation<Boolean> original) {
         TranslationGuard.enter();
-        
+
         try {
             return original.call(event);
         } finally {
@@ -100,23 +100,11 @@ public abstract class MultiLineEditBoxMixin {
     @WrapMethod(method = "preeditUpdated")
     private boolean autotranslate$suppressPreedit(PreeditEvent event, Operation<Boolean> original) {
         TranslationGuard.enter();
-        
+
         try {
             return original.call(event);
         } finally {
             TranslationGuard.exit();
-        }
-    }
-
-    @WrapMethod(method = "extractContents")
-    private void autotranslate$suppressContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                                float partialTick, Operation<Void> original) {
-        boolean suppress = ClientTranslationRuntime.shouldIgnoreBooks();
-        TranslationGuard.enterIf(suppress);
-        try {
-            original.call(graphics, mouseX, mouseY, partialTick);
-        } finally {
-            TranslationGuard.exitIf(suppress);
         }
     }
 

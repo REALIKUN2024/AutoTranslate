@@ -4,7 +4,7 @@
 
 让 Minecraft 里的英文和语言文本自动显示为简体中文的客户端模组。
 
-Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completions）** 或 **Microsoft Edge 翻译（免 Key，实验性）**，译文会写入本地缓存，同样的文本下次直接显示中文。支持 **Forge、Fabric、NeoForge**，覆盖 **Minecraft 1.20.1 – 26.4**。
+Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completions）** 或 **Microsoft Edge 翻译（免 Key，实验性）**，译文会写入本地缓存，同样的文本下次直接显示中文。支持 **Forge、Fabric、NeoForge**，覆盖 **Minecraft 1.20.1 – 26.4.1**。
 
 > 纯客户端模组：只需要安装在客户端，不需要安装到服务器。
 
@@ -12,19 +12,39 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 请下载与你的 Minecraft 版本和模组加载器一致的那个 JAR，**每次只放一个**。
 
-| Minecraft | Forge | Fabric | NeoForge | Java |
-|---|---|---|---|---|
-| 1.20.1 | 1.20.1-47.x | Fabric API 0.92.2+1.20.1 | — | 17 |
-| 1.21.1 | — | Fabric API 0.102.0+1.21.1 | 21.1.172 | 21 |
-| 26.1.2 | — | Fabric API 0.155.3+26.1.2 | 26.1.2.124 | 25 |
-| 26.2 | — | Fabric API 0.161.0+26.2 | 26.2.0.93 | 25 |
-| 26.3 | — | Fabric API 0.164.0+26.3 | 26.3.0.95 | 25 |
-| 26.4 | — | Fabric API 0.170.0+26.4.1 | 26.4.0.34-beta | 25 |
+0.4.0 为每个游戏版本和加载器组合单独构建，共 45 个 JAR。文件名格式为 `autotranslate-<模组版本>-<Minecraft 版本>-<加载器>.jar`。例如，26.1.1 Fabric 对应 `autotranslate-0.4.0-26.1.1-fabric.jar`。
 
-- Fabric 目标的最低 Fabric Loader 要求（同时满足对应 Fabric API）：1.20.1 需要 `>=0.15.6`；1.21.1 需要 `>=0.15.11`；26.1.2 / 26.2 需要 `>=0.18.4`；26.3 需要 `>=0.19.3`；26.4 需要 `>=0.20.0`。每个 JAR 的 `fabric.mod.json` 已按自己的目标写入对应的最低版本。
-- 26.4 的 NeoForge 版本线目前为 beta。
-- 26.2 Fabric 客户端可以同时安装 ModernUI，模组已接入其文字引擎。
-- 文件名中的版本就是目标版本，例如 `autotranslate-0.3.0-26.3-fabric.jar`。
+下表列出 Fabric Loader 的最低版本及构建所用的依赖版本。带 `-beta` 的 NeoForge 为测试版。
+
+| Minecraft | Forge | Fabric Loader 最低版 | Fabric API | NeoForge | Java |
+|---|---|---|---|---|---|
+| 1.20.1 | 47.4.28 | 0.16.10 | 0.92.2+1.20.1 | — | 17 |
+| 1.20.2 | — | 0.16.10 | 0.91.6+1.20.2 | — | 17 |
+| 1.20.3 | — | 0.16.10 | 0.91.1+1.20.3 | — | 17 |
+| 1.20.4 | — | 0.16.10 | 0.97.3+1.20.4 | — | 17 |
+| 1.20.5 | — | 0.16.10 | 0.97.8+1.20.5 | — | 21 |
+| 1.20.6 | — | 0.16.10 | 0.100.8+1.20.6 | — | 21 |
+| 1.21 | — | 0.16.10 | 0.102.0+1.21 | 21.0.167 | 21 |
+| 1.21.1 | — | 0.16.10 | 0.102.0+1.21.1 | 21.1.172 | 21 |
+| 1.21.2 | — | 0.16.10 | 0.106.1+1.21.2 | 21.2.1-beta | 21 |
+| 1.21.3 | — | 0.16.10 | 0.114.1+1.21.3 | 21.3.100 | 21 |
+| 1.21.4 | — | 0.16.10 | 0.119.4+1.21.4 | 21.4.161 | 21 |
+| 1.21.5 | — | 0.16.10 | 0.128.2+1.21.5 | 21.5.101 | 21 |
+| 1.21.6 | — | 0.16.13 | 0.128.2+1.21.6 | 21.6.20-beta | 21 |
+| 1.21.7 | — | 0.16.13 | 0.129.0+1.21.7 | 21.7.25-beta | 21 |
+| 1.21.8 | — | 0.16.13 | 0.136.1+1.21.8 | 21.8.57 | 21 |
+| 1.21.9 | — | 0.17.0 | 0.134.1+1.21.9 | 21.9.16-beta | 21 |
+| 1.21.10 | — | 0.17.0 | 0.138.4+1.21.10 | 21.10.64 | 21 |
+| 1.21.11 | — | 0.17.3 | 0.141.7+1.21.11 | 21.11.48 | 21 |
+| 26.1 | — | 0.18.4 | 0.145.1+26.1 | 26.1.0.19-beta | 25 |
+| 26.1.1 | — | 0.18.4 | 0.145.4+26.1.1 | 26.1.1.15-beta | 25 |
+| 26.1.2 | — | 0.18.4 | 0.155.3+26.1.2 | 26.1.2.124 | 25 |
+| 26.2 | — | 0.18.4 | 0.161.0+26.2 | 26.2.0.93 | 25 |
+| 26.3 | — | 0.19.3 | 0.164.0+26.3 | 26.3.0.95 | 25 |
+| 26.4 | — | 0.20.0 | 0.169.4+26.4 | 26.4.0.34-beta | 25 |
+| 26.4.1 | — | 0.20.0 | 0.170.0+26.4.1 | 26.4.1.9-beta | 25 |
+
+26.2 Fabric 可同时安装 ModernUI，模组已接入其文字引擎。
 
 ## 安装
 
@@ -136,6 +156,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 ## 功能与翻译范围
 
 - 自动把游戏内出现的外文文本翻译为简体中文，覆盖主菜单、按钮、标签、提示、聊天和世界内文字。
+- Forge 1.20.1 支持按 G 打开的 AE2 指南（GuideME 20.1.15）。标题、正文和侧栏在译文返回后自动重新排版。可在“按模组屏蔽”里关闭 AE2 的指南翻译。
 - 翻译在后台线程请求；渲染线程只读内存缓存，不阻塞游戏画面。
 - 译文缓存会持久化到磁盘，重启游戏后继续使用。
 - 修改 API 地址、模型或 Key 并保存后会立即热重载，不需要重启游戏。
@@ -147,7 +168,7 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 
 ## 从源码构建
 
-需要 JDK 17（Forge 1.20.1）、JDK 21（1.20.1 Fabric、1.21.1）和 JDK 25（26.x）。各 Gradle 项目通过 `gradle.properties` 中的 `org.gradle.java.home` 指定本机 JDK 路径，可按你的安装位置修改。
+需要 JDK 17（Forge 1.20.1）、JDK 21（legacy 构建，1.20.1–1.20.4 使用 Java 17 字节码）和 JDK 25（26.x）。各 Gradle 项目通过 `gradle.properties` 中的 `org.gradle.java.home` 指定本机 JDK 路径，可按你的安装位置修改。
 
 ```powershell
 # 一次构建全部目标
@@ -157,27 +178,28 @@ Auto Translate 在渲染文字时接入 **DeepSeek（OpenAI 兼容 Chat Completi
 .\build-all.ps1 -Targets modern26
 ```
 
-也可以分别运行：
+也可以独立构建单个目标。使用 `-Ptargets` 只配置指定项目，多个目标用英文逗号分隔。
 
 ```powershell
-.\gradlew.bat -p core test        # 公共核心测试
-.\gradlew.bat build               # Forge 1.20.1
-.\legacy\gradlew.bat buildAll     # 1.20.1 Fabric + 1.21.1 Fabric/NeoForge
-.\modern26\gradlew.bat buildAll   # 26.1.2–26.4 Fabric/NeoForge
+.\gradlew.bat -p core test
+.\gradlew.bat build
+.\legacy\gradlew.bat -p legacy "-Ptargets=1.20.4-fabric,1.21.11-neoforge" buildAll
+.\modern26\gradlew.bat -p modern26 "-Ptargets=26.1.1-fabric" buildAll
 ```
 
-产物位置：
+全量构建运行公共测试，并检查 Fabric 和 NeoForge 的必需 Mixin 目标、方法签名与字段。可选 ModernUI 支持和游戏内渲染效果仍需在客户端验证。
 
-- Forge 1.20.1：`build/libs/autotranslate-0.3.0-1.20.1-forge.jar`
-- Fabric/NeoForge：`legacy/versions/<目标>/build/libs/` 与 `modern26/versions/<目标>/build/libs/`
+- `build-all.ps1` 会校验目标文件名、模组版本、游戏版本和 Mixin 类，再将正式 JAR 复制到 `dist/AutoTranslate-0.4.0/`。
+- 全量构建还会生成 `dist/AutoTranslate-0.4.0-all-jars.zip`，只包含本次矩阵中的正式 JAR。选定部分构建时只收集对应产物。
+- 单独运行 Gradle 时，Forge 产物在 `build/libs/`，其余产物在 `legacy/versions/<目标>/build/libs/` 或 `modern26/versions/<目标>/build/libs/`。
 
 ## 项目结构
 
-- `core/`：公共翻译核心（纯 Java）：DeepSeek Provider、缓存、排队、配置模型和内容过滤规则。
-- `src/`：Forge 1.20.1 适配器。
-- `legacy/`：1.20.1 Fabric、1.21.1 Fabric/NeoForge 共享构建。
-- `modern26/`：26.1.2、26.2、26.3、26.4 的 Fabric/NeoForge 共享构建。
-- `gradle/versions.toml`：版本与加载器矩阵。
+- `core/` 提供翻译服务、缓存、排队、配置模型和过滤规则。
+- `src/` 提供 Forge 1.20.1 适配器。
+- `legacy/` 共享 1.20.x、1.21.x 的客户端逻辑。`src/compat/` 按接口发生变化的版本选择适配类，例如 `font-2106` 从 1.21.6 开始生效。
+- `modern26/` 共享 26.x 的 Fabric 和 NeoForge 客户端逻辑。
+- 根目录 `gradle.properties` 的 `mod_version` 控制全部构建的模组版本。两个子工程自动发现各自 `versions/<游戏版本>-<加载器>/gradle.properties` 中的目标。全量构建据此更新 `gradle/versions.toml`。
 
 ## 许可
 

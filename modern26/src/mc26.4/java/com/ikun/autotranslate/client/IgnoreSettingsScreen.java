@@ -64,8 +64,9 @@ public final class IgnoreSettingsScreen extends Screen {
             return;
         }
         List<IgnoreRow> rows = new ArrayList<>();
+        PrototypeConfig config = ClientTranslationRuntime.getConfig();
         for (int id : IDS) {
-            rows.add(new IgnoreRow(id));
+            rows.add(new IgnoreRow(id, get(config, id)));
         }
         this.list.replaceEntries(rows);
     }
@@ -136,14 +137,15 @@ public final class IgnoreSettingsScreen extends Screen {
 
     private final class IgnoreRow extends ObjectSelectionList.Entry<IgnoreRow> {
         private final int id;
+        private final boolean ignored;
 
-        IgnoreRow(int id) {
+        IgnoreRow(int id, boolean ignored) {
+            this.ignored = ignored;
             this.id = id;
         }
 
         @Override
         public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            boolean ignored = IgnoreSettingsScreen.get(ClientTranslationRuntime.getConfig(), this.id);
             int x = this.getContentX() + 4;
             int y = this.getContentY() + 6;
             graphics.text(IgnoreSettingsScreen.this.font, this.id + ". " + labelFor(this.id),

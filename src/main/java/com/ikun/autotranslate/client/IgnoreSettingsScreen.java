@@ -61,8 +61,9 @@ public final class IgnoreSettingsScreen extends Screen {
             return;
         }
         List<IgnoreRow> rows = new ArrayList<>();
+        PrototypeConfig config = ClientTranslationRuntime.getConfig();
         for (int i = 0; i < IDS.length; i++) {
-            rows.add(new IgnoreRow(i));
+            rows.add(new IgnoreRow(i, get(config, IDS[i])));
         }
         this.list.setRows(rows);
     }
@@ -152,8 +153,10 @@ public final class IgnoreSettingsScreen extends Screen {
 
     private final class IgnoreRow extends ObjectSelectionList.Entry<IgnoreRow> {
         private final int index;
+        private final boolean ignored;
 
-        IgnoreRow(int index) {
+        IgnoreRow(int index, boolean ignored) {
+            this.ignored = ignored;
             this.index = index;
         }
 
@@ -165,7 +168,6 @@ public final class IgnoreSettingsScreen extends Screen {
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
                            int mouseX, int mouseY, boolean hovering, float partialTick) {
             int id = IDS[this.index];
-            boolean ignored = IgnoreSettingsScreen.get(ClientTranslationRuntime.getConfig(), id);
             int y = top + 6;
             graphics.drawString(IgnoreSettingsScreen.this.font,
                     id + ". " + LABELS[this.index], left + 4, y, COLOR_TEXT, false);
